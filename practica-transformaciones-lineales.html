@@ -1,0 +1,3603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desafío Grossman: Transformaciones Lineales y Cambio de Base</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & NOTEBOOK-ARCADE AESTHETIC
+       Warm ivory grid paper, crisp cards, crimson academic ink, teal & amber
+       ========================================================================== */
+    :root {
+      --bg-paper: #FAF7F0;
+      --grid-line: rgba(186, 174, 152, 0.28);
+      --card-bg: #FFFFFF;
+      --card-border: #E2DACB;
+      --card-shadow: 0 8px 24px -6px rgba(30, 41, 59, 0.08), 0 2px 6px -1px rgba(30, 41, 59, 0.04);
+      --card-shadow-hover: 0 14px 30px -8px rgba(30, 41, 59, 0.13);
+
+      --ink: #1E293B;
+      --ink-muted: #475569;
+      --ink-soft: #64748B;
+
+      --crimson: #C0392B;
+      --crimson-dark: #992D22;
+      --crimson-soft: #FDF2F2;
+      --crimson-border: #F5C6C2;
+
+      --teal: #0F766E;
+      --teal-dark: #115E59;
+      --teal-soft: #F0FDFA;
+      --teal-border: #99F6E4;
+
+      --amber: #D97706;
+      --amber-dark: #B45309;
+      --amber-soft: #FFFBEB;
+      --amber-border: #FDE68A;
+
+      --slate-bg: #F8FAFC;
+      --slate-border: #CBD5E1;
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-math: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background-color: var(--bg-paper);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 26px 26px;
+      background-attachment: fixed;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 1120px) {
+      body::before {
+        content: "";
+        position: fixed;
+        top: 0; bottom: 0; left: 52px;
+        width: 2px;
+        background: rgba(192, 57, 43, 0.14);
+        pointer-events: none;
+        z-index: 0;
+      }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       TOP UTILITY BAR
+       ========================================================================== */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(30, 41, 59, 0.05);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .brand-pill:hover { border-color: var(--crimson); transform: translateY(-1px); }
+
+    .brand-crest {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: var(--crimson);
+      color: #fff;
+      font-family: var(--font-math);
+      font-weight: 700;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-text strong { font-size: 13px; color: var(--ink); }
+    .brand-text span { font-size: 11px; color: var(--ink-soft); }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* ==========================================================================
+       BUTTONS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+      user-select: none;
+      min-height: 42px;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--crimson);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(192, 57, 43, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--crimson-dark);
+      box-shadow: 0 6px 16px rgba(192, 57, 43, 0.32);
+    }
+
+    .btn-teal {
+      background: var(--teal);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+    }
+    .btn-teal:hover:not(:disabled) { background: var(--teal-dark); }
+
+    .btn-amber-solid {
+      background: var(--amber);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.24);
+    }
+    .btn-amber-solid:hover:not(:disabled) { background: var(--amber-dark); }
+
+    .btn-secondary {
+      background: var(--card-bg);
+      color: var(--ink);
+      border-color: var(--card-border);
+      box-shadow: 0 2px 6px rgba(30, 41, 59, 0.04);
+    }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--ink-soft); background: #FFFEFC; }
+
+    .btn-amber {
+      background: var(--amber-soft);
+      color: var(--amber-dark);
+      border-color: var(--amber-border);
+    }
+    .btn-amber:hover:not(:disabled) { background: #FEF3C7; border-color: var(--amber); }
+
+    .btn-sm { font-size: 13px; padding: 7px 12px; min-height: 36px; border-radius: 10px; }
+    .btn-icon { padding: 8px 10px; min-width: 38px; }
+
+    /* ==========================================================================
+       CARDS, SCREENS & ANIMATIONS
+       ========================================================================== */
+    .card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      padding: 24px;
+    }
+
+    .screen { display: none; animation: fadeSlideIn 0.26s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      65% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake { animation: shake 0.38s ease; }
+
+    /* ==========================================================================
+       DIFFICULTY BADGES & SELECTORS
+       ========================================================================== */
+    .diff-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1.5px solid transparent;
+      white-space: nowrap;
+    }
+    .diff-badge.basico { background: var(--teal-soft); color: var(--teal-dark); border-color: var(--teal-border); }
+    .diff-badge.intermedio { background: var(--amber-soft); color: var(--amber-dark); border-color: var(--amber-border); }
+    .diff-badge.avanzado { background: var(--crimson-soft); color: var(--crimson); border-color: var(--crimson-border); }
+    .diff-badge.all { background: var(--slate-bg); color: var(--ink); border-color: var(--slate-border); }
+
+    /* 3-Tab Difficulty Selector inside Campaign Card */
+    .campaign-diff-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 6px;
+      background: #F6F2E9;
+      border: 1.5px solid var(--card-border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+    }
+
+    .diff-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .diff-tab:hover { background: rgba(255, 255, 255, 0.7); color: var(--ink); }
+    .diff-tab.active.basico {
+      background: var(--teal-soft);
+      border-color: var(--teal);
+      color: var(--teal-dark);
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.14);
+    }
+    .diff-tab.active.intermedio {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber-dark);
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.15);
+    }
+    .diff-tab.active.avanzado {
+      background: var(--crimson-soft);
+      border-color: var(--crimson);
+      color: var(--crimson);
+      box-shadow: 0 3px 10px rgba(192, 57, 43, 0.15);
+    }
+
+    .diff-desc-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      border: 1.5px solid var(--card-border);
+    }
+    .diff-desc-bar.basico { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal-dark); }
+    .diff-desc-bar.intermedio { background: var(--amber-soft); border-color: var(--amber-border); color: #78350F; }
+    .diff-desc-bar.avanzado { background: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson-dark); }
+
+    .diff-xp-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid currentColor;
+      white-space: nowrap;
+    }
+
+    /* 4-Option Practice Difficulty Filter Pills */
+    .practice-diff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .pdiff-pill {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--card-border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+    .pdiff-pill:hover { border-color: var(--ink-soft); }
+    .pdiff-pill.active.basico { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-dark); }
+    .pdiff-pill.active.intermedio { border-color: var(--amber); background: var(--amber-soft); color: var(--amber-dark); }
+    .pdiff-pill.active.avanzado { border-color: var(--crimson); background: var(--crimson-soft); color: var(--crimson); }
+    .pdiff-pill.active.all { border-color: var(--ink); background: var(--ink); color: #fff; }
+
+    /* ==========================================================================
+       LOBBY SCREEN
+       ========================================================================== */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 20px;
+      padding: 26px 26px;
+      border-top: 4px solid var(--crimson);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border: 1px solid var(--crimson-border);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      font-size: clamp(23px, 4vw, 33px);
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.18;
+      margin-bottom: 10px;
+    }
+    .hero-title span {
+      color: var(--crimson);
+      text-decoration: underline;
+      text-decoration-color: rgba(192, 57, 43, 0.35);
+      text-underline-offset: 5px;
+      text-decoration-thickness: 3px;
+    }
+
+    .hero-subtitle {
+      font-size: 15px;
+      color: var(--ink-muted);
+      max-width: 750px;
+      margin-bottom: 18px;
+    }
+
+    .hero-stats { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--slate-bg);
+      border: 1px solid var(--card-border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .stat-chip.amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-dark); }
+    .stat-chip.teal { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal-dark); }
+
+    .mode-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    @media (min-width: 780px) {
+      .mode-grid { grid-template-columns: 1.18fr 0.82fr; align-items: start; }
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--crimson-soft);
+      flex-wrap: wrap;
+    }
+    .section-heading h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-heading .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      text-transform: uppercase;
+    }
+    .section-heading .tag.teal { background: var(--teal-soft); color: var(--teal); }
+
+    .levels-list { display: flex; flex-direction: column; gap: 11px; }
+
+    .level-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--card-border);
+      background: #FFFEFB;
+      transition: all 0.16s ease;
+    }
+    .level-item:not(.locked):hover {
+      border-color: var(--crimson);
+      box-shadow: 0 6px 16px rgba(192, 57, 43, 0.08);
+      transform: translateY(-1px);
+    }
+    .level-item.completed { border-color: var(--teal-border); background: #F9FEFD; }
+    .level-item.locked { opacity: 0.65; background: #F8F6F1; }
+
+    .level-num {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      font-weight: 800;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border: 1px solid var(--crimson-border);
+    }
+    .level-item.completed .level-num { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .level-item.locked .level-num { background: #E2E8F0; color: #64748B; border-color: #CBD5E1; }
+
+    .level-info { flex: 1; min-width: 0; }
+    .level-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .level-sub { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+
+    .badge-cleared {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .practice-box { display: flex; flex-direction: column; gap: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+    }
+
+    .topic-select-list { display: flex; flex-direction: column; gap: 7px; }
+    .topic-radio {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--card-border);
+      background: #FFFEFB;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .topic-radio:hover { border-color: var(--teal); }
+    .topic-radio.selected { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-dark); }
+    .topic-radio input { accent-color: var(--teal); width: 16px; height: 16px; cursor: pointer; }
+    .topic-count {
+      margin-left: auto;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--card-border);
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+    .topic-radio.selected .topic-count { color: var(--teal-dark); border-color: var(--teal-border); }
+
+    .timer-toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .toggle-pill {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--card-border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .toggle-pill.active { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-dark); }
+
+    .unlock-link {
+      background: none;
+      border: none;
+      color: var(--ink-soft);
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+    .unlock-link:hover { color: var(--crimson); }
+
+    /* ==========================================================================
+       GAMEPLAY HUD
+       ========================================================================== */
+    .hud-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(30, 41, 59, 0.05);
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .hud-mode-label {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--crimson);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-metrics { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--slate-bg);
+      border: 1px solid var(--card-border);
+      color: var(--ink);
+    }
+    .hud-pill.xp { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-dark); }
+    .hud-pill.streak { background: #FFF7ED; border-color: #FDBA74; color: #C2410C; }
+    .hud-pill.hearts { background: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); letter-spacing: 2px; }
+    .hud-pill.timer { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal-dark); font-variant-numeric: tabular-nums; }
+    .hud-pill.timer.danger {
+      background: var(--crimson-soft);
+      border-color: var(--crimson);
+      color: var(--crimson);
+      animation: pulseWarn 0.9s infinite;
+    }
+    @keyframes pulseWarn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .progress-track { height: 9px; background: #EFE9DC; border-radius: 999px; overflow: hidden; }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--crimson), #E05A47);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 0%;
+    }
+
+    /* ==========================================================================
+       QUESTION CARD
+       ========================================================================== */
+    .question-card { padding: 26px 24px; margin-bottom: 16px; position: relative; }
+
+    .q-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .q-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--crimson);
+      background: var(--crimson-soft);
+      border: 1px solid var(--crimson-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .q-prompt {
+      font-size: clamp(16px, 2.2vw, 18.5px);
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.65;
+      margin-bottom: 22px;
+    }
+
+    .q-math-block {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 14px 0 6px;
+      padding: 14px 16px;
+      background: #FCFBF8;
+      border: 1px dashed var(--card-border);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+    }
+
+    .hint-box {
+      display: none;
+      margin-bottom: 18px;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      background: var(--amber-soft);
+      border: 1.5px solid var(--amber-border);
+      color: #78350F;
+      font-size: 14px;
+      line-height: 1.55;
+      animation: fadeSlideIn 0.2s ease;
+    }
+    .hint-box.visible { display: block; }
+    .hint-box strong { color: var(--amber-dark); }
+
+    /* ==========================================================================
+       PURE CSS MATHEMATICAL TYPOGRAPHY (ZERO EXTERNAL CDNS)
+       ========================================================================== */
+    .m { font-family: var(--font-math); font-style: italic; font-size: 1.08em; white-space: nowrap; }
+    .m-rm { font-family: var(--font-math); font-style: normal; font-size: 1.06em; }
+    .bb { font-family: var(--font-math); font-style: normal; font-weight: 700; letter-spacing: -0.02em; }
+
+    sub, sup { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; }
+    sup { top: -0.45em; }
+    sub { bottom: -0.25em; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-family: var(--font-math);
+      font-style: normal;
+      line-height: 1.05;
+      font-size: 0.92em;
+    }
+    .frac .num { padding: 0 4px 2px; border-bottom: 1.5px solid currentColor; text-align: center; }
+    .frac .den { padding: 2px 4px 0; text-align: center; }
+
+    .mat-wrap { display: inline-flex; align-items: center; vertical-align: middle; gap: 4px; font-family: var(--font-math); font-style: normal; }
+    .mat {
+      position: relative;
+      display: inline-grid;
+      align-items: center;
+      justify-items: center;
+      column-gap: 14px;
+      row-gap: 4px;
+      padding: 6px 13px;
+      margin: 2px 3px;
+      font-family: var(--font-math);
+      font-style: normal;
+      font-size: 1.02em;
+      line-height: 1.25;
+      vertical-align: middle;
+    }
+    .mat::before, .mat::after {
+      content: "";
+      position: absolute;
+      top: 1px; bottom: 1px;
+      width: 9px;
+      border: 1.8px solid currentColor;
+      pointer-events: none;
+    }
+    .mat::before { left: 0; border-right: none; border-radius: 10px 0 0 10px / 50% 0 0 50%; }
+    .mat::after { right: 0; border-left: none; border-radius: 0 10px 10px 0 / 0 50% 50% 0; }
+
+    .mat-sm { column-gap: 10px; row-gap: 2px; padding: 4px 10px; font-size: 0.95em; }
+    .mat-sm::before, .mat-sm::after { width: 7px; border-width: 1.5px; }
+    .mat-sub { align-self: flex-end; font-family: var(--font-math); font-size: 0.78em; margin-left: -1px; margin-bottom: -2px; }
+
+    .row-op {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0 6px;
+      color: var(--crimson);
+      font-family: var(--font-math);
+      font-weight: 700;
+      font-size: 0.88em;
+      vertical-align: middle;
+      line-height: 1.1;
+    }
+    .row-op .arrow { font-size: 1.25em; color: var(--ink); }
+
+    /* ==========================================================================
+       MECHANIC A: MULTIPLE CHOICE
+       ========================================================================== */
+    .mc-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .mc-grid.cols-2 { grid-template-columns: 1fr 1fr; } }
+
+    .mc-option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      text-align: left;
+      padding: 15px 16px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--card-border);
+      background: #FFFEFC;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      font-size: 15px;
+      min-height: 64px;
+    }
+    .mc-option:hover:not(:disabled) {
+      border-color: var(--crimson);
+      background: #FFFDFB;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(30, 41, 59, 0.07);
+    }
+    .mc-option:disabled { cursor: default; }
+
+    .mc-letter {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      background: #F1EDE4;
+      color: var(--ink-muted);
+      font-weight: 800;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+    .mc-option:hover:not(:disabled) .mc-letter { background: var(--crimson); color: #fff; }
+    .mc-content { flex: 1; overflow-x: auto; line-height: 1.45; }
+
+    .mc-option.correct { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-dark); }
+    .mc-option.correct .mc-letter { background: var(--teal); color: #fff; }
+    .mc-option.wrong { border-color: var(--crimson); background: var(--crimson-soft); color: var(--crimson-dark); }
+    .mc-option.wrong .mc-letter { background: var(--crimson); color: #fff; }
+    .mc-option.dimmed { opacity: 0.55; }
+
+    /* ==========================================================================
+       MECHANIC B: INTERACTIVE MATRIX BUILDER
+       ========================================================================== */
+    .matrix-builder-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 18px 12px;
+      background: #FCFBF7;
+      border: 1.5px dashed var(--card-border);
+      border-radius: var(--radius-md);
+    }
+    .matrix-equation-row { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+    .matrix-lhs { font-family: var(--font-math); font-size: 21px; font-weight: 600; color: var(--ink); }
+
+    .mat-input-bracket { position: relative; display: inline-grid; gap: 10px; padding: 14px 20px; }
+    .mat-input-bracket::before, .mat-input-bracket::after {
+      content: "";
+      position: absolute;
+      top: 4px; bottom: 4px;
+      width: 13px;
+      border: 2.5px solid var(--ink);
+      pointer-events: none;
+    }
+    .mat-input-bracket::before { left: 0; border-right: none; border-radius: 14px 0 0 14px / 50% 0 0 50%; }
+    .mat-input-bracket::after { right: 0; border-left: none; border-radius: 0 14px 14px 0 / 0 50% 50% 0; }
+
+    .mat-cell-input {
+      width: 64px; height: 52px;
+      border-radius: 10px;
+      border: 2px solid #CBD5E1;
+      background: #fff;
+      text-align: center;
+      font-family: var(--font-math);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink);
+      transition: all 0.15s ease;
+      outline: none;
+    }
+    .mat-cell-input:focus {
+      border-color: var(--crimson);
+      box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.16);
+      transform: scale(1.03);
+    }
+    .mat-cell-input.cell-ok { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-dark); }
+    .mat-cell-input.cell-err { border-color: var(--crimson); background: var(--crimson-soft); color: var(--crimson-dark); }
+
+    .matrix-helper-note { font-size: 12.5px; color: var(--ink-soft); text-align: center; }
+    .builder-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+    /* ==========================================================================
+       MECHANIC C: COMMUTATIVE DIAGRAM BUILDER
+       ========================================================================== */
+    .diagram-builder-area { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .diagram-canvas {
+      width: 100%; max-width: 560px;
+      background: #FCFBF8;
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+    .diagram-svg { width: 100%; height: auto; display: block; }
+    .diag-arrow { transition: stroke 0.25s ease, stroke-width 0.25s ease; }
+    .diag-arrow.lit { stroke: var(--teal) !important; stroke-width: 3.2 !important; }
+    .diag-label { transition: fill 0.25s ease; font-family: var(--font-math); font-weight: 700; }
+    .diag-label.lit { fill: var(--teal) !important; }
+
+    .formula-assembly {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 18px;
+      background: #fff;
+      border: 2px solid var(--card-border);
+      border-radius: var(--radius-md);
+      width: 100%; max-width: 560px;
+    }
+    .formula-lhs { font-family: var(--font-math); font-size: 20px; font-weight: 700; color: var(--ink); margin-right: 4px; }
+    .formula-slot {
+      min-width: 92px; height: 48px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 2px dashed #CBD5E1;
+      background: #F8FAFC;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-math);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      transition: all 0.2s ease;
+    }
+    .formula-slot.filled { border-style: solid; border-color: var(--amber); background: var(--amber-soft); color: var(--ink); animation: popIn 0.2s ease; }
+    .formula-slot.slot-ok { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-dark); }
+    .formula-slot.slot-err { border-color: var(--crimson); background: var(--crimson-soft); color: var(--crimson-dark); }
+
+    .tile-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 560px; }
+    .matrix-tile {
+      padding: 10px 18px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 2px solid var(--card-border);
+      background: #fff;
+      font-family: var(--font-math);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(30, 41, 59, 0.06);
+      transition: all 0.16s ease;
+    }
+    .matrix-tile:hover:not(:disabled) {
+      border-color: var(--crimson);
+      color: var(--crimson);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(192, 57, 43, 0.14);
+    }
+    .matrix-tile.used { opacity: 0.32; transform: scale(0.95); cursor: not-allowed; border-style: dashed; }
+
+    /* ==========================================================================
+       MECHANIC D: VERDADERO O FALSO RELÁMPAGO
+       ========================================================================== */
+    .tf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 480px) { .tf-grid { grid-template-columns: 1fr; } }
+
+    .tf-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 26px 18px;
+      border-radius: var(--radius-lg);
+      border: 2px solid var(--card-border);
+      background: #FFFEFC;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: var(--font-sans);
+    }
+    .tf-card:hover:not(:disabled) { transform: translateY(-3px); box-shadow: var(--card-shadow-hover); }
+    .tf-card.tf-true:hover:not(:disabled) { border-color: var(--teal); background: var(--teal-soft); }
+    .tf-card.tf-false:hover:not(:disabled) { border-color: var(--crimson); background: var(--crimson-soft); }
+
+    .tf-icon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; font-weight: 800; }
+    .tf-true .tf-icon { background: var(--teal-soft); color: var(--teal); border: 2px solid var(--teal-border); }
+    .tf-false .tf-icon { background: var(--crimson-soft); color: var(--crimson); border: 2px solid var(--crimson-border); }
+    .tf-label { font-size: 18px; font-weight: 800; color: var(--ink); }
+    .tf-sub { font-size: 12px; color: var(--ink-soft); }
+
+    .tf-card.correct { border-color: var(--teal); background: var(--teal-soft); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16); }
+    .tf-card.wrong { border-color: var(--crimson); background: var(--crimson-soft); box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.16); }
+    .tf-card.dimmed { opacity: 0.45; }
+
+    /* ==========================================================================
+       FEEDBACK & PAUTA PASO A PASO
+       ========================================================================== */
+    .feedback-panel {
+      display: none;
+      margin-top: 20px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 2px solid var(--card-border);
+      animation: fadeSlideIn 0.25s ease;
+    }
+    .feedback-panel.visible { display: block; }
+    .feedback-panel.is-correct { border-color: var(--teal); }
+    .feedback-panel.is-wrong { border-color: var(--crimson); }
+
+    .feedback-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 13px 18px;
+      font-weight: 800;
+      font-size: 15.5px;
+    }
+    .feedback-panel.is-correct .feedback-banner { background: var(--teal); color: #fff; }
+    .feedback-panel.is-wrong .feedback-banner { background: var(--crimson); color: #fff; }
+
+    .xp-gain-pill {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .pauta-body { padding: 18px; background: #FCFBF7; font-size: 14.5px; line-height: 1.7; color: var(--ink); }
+    .pauta-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--crimson);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pauta-footer { display: flex; justify-content: flex-end; padding: 12px 18px; background: #fff; border-top: 1px solid var(--card-border); }
+
+    /* ==========================================================================
+       SUMMARY / DIAGNOSTIC SCREEN
+       ========================================================================== */
+    .summary-header {
+      text-align: center;
+      padding-bottom: 20px;
+      border-bottom: 2px solid var(--crimson-soft);
+      margin-bottom: 22px;
+    }
+    .summary-medal {
+      width: 70px; height: 70px;
+      margin: 0 auto 12px;
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+      background: var(--teal-soft);
+      border: 2px solid var(--teal-border);
+      animation: popIn 0.4s ease;
+    }
+    .summary-medal.fail { background: var(--crimson-soft); border-color: var(--crimson-border); }
+    .summary-title { font-size: 24px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+    .summary-sub { color: var(--ink-muted); font-size: 14.5px; margin-top: 6px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .kpi-box { padding: 14px; border-radius: var(--radius-md); background: #FCFBF7; border: 1.5px solid var(--card-border); text-align: center; }
+    .kpi-value { font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1.1; }
+    .kpi-value.teal { color: var(--teal); }
+    .kpi-value.amber { color: var(--amber); }
+    .kpi-value.crimson { color: var(--crimson); }
+    .kpi-label { font-size: 12px; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; margin-top: 4px; }
+
+    .mastery-list { display: flex; flex-direction: column; gap: 13px; margin-bottom: 22px; }
+    .mastery-row { display: flex; flex-direction: column; gap: 5px; }
+    .mastery-row-head { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 700; }
+    .mastery-bar-bg { height: 11px; border-radius: 999px; background: #EFE9DC; overflow: hidden; }
+    .mastery-bar-fill { height: 100%; border-radius: 999px; transition: width 0.55s ease; }
+
+    .rec-box {
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background: var(--teal-soft);
+      border: 1.5px solid var(--teal-border);
+      color: var(--teal-dark);
+      font-size: 14px;
+      margin-bottom: 22px;
+      line-height: 1.6;
+    }
+    .rec-box.warn { background: var(--amber-soft); border-color: var(--amber-border); color: #78350F; }
+    .summary-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+    /* ==========================================================================
+       MODAL: FORMULARIO GROSSMAN
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; animation: fadeSlideIn 0.18s ease; }
+
+    .modal-card {
+      background: var(--bg-paper);
+      border: 2px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      max-width: 740px;
+      width: 100%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.28);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 22px;
+      background: var(--card-bg);
+      border-bottom: 2px solid var(--crimson-soft);
+    }
+    .modal-header h3 { font-size: 18px; font-weight: 800; color: var(--crimson); display: flex; align-items: center; gap: 8px; }
+    .modal-body { padding: 20px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+
+    .theorem-card {
+      background: #fff;
+      border: 1.5px solid var(--card-border);
+      border-left: 4px solid var(--teal);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+    }
+    .theorem-card h4 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--crimson);
+      margin-bottom: 8px;
+      text-decoration: underline;
+      text-decoration-color: rgba(192, 57, 43, 0.3);
+      text-underline-offset: 3px;
+    }
+    .theorem-card p, .theorem-card li { font-size: 13.8px; color: var(--ink); line-height: 1.65; }
+    .theorem-card ul { padding-left: 18px; margin-top: 6px; }
+
+    .formula-highlight {
+      display: block;
+      margin: 8px 0;
+      padding: 9px 14px;
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      border-radius: 9px;
+      text-align: center;
+      color: var(--teal-dark);
+      font-weight: 700;
+      overflow-x: auto;
+    }
+
+    /* Toast notification (replaces alert()) */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: var(--ink);
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 1200;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .footer-credit { margin-top: auto; padding-top: 22px; text-align: center; font-size: 12px; color: var(--ink-soft); }
+
+    @media (max-width: 600px) {
+      .card, .question-card, .hero-card { padding: 18px 15px; }
+      .mat-cell-input { width: 54px; height: 46px; font-size: 18px; }
+      .level-item { flex-direction: column; align-items: stretch; }
+      .level-item .btn { width: 100%; }
+      .diff-tab { font-size: 12.5px; padding: 9px 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =====================================================================
+         TOP UTILITY HEADER
+         ===================================================================== -->
+    <header class="top-bar">
+      <div class="brand-pill" id="btn-home-brand" role="button" tabindex="0" title="Volver al inicio">
+        <div class="brand-crest">A<sub>T</sub></div>
+        <div class="brand-text">
+          <strong>Desafío Grossman</strong>
+          <span>Universidad de Talca • Álgebra Lineal</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn btn-secondary btn-sm" id="btn-open-formulario" type="button">
+          📖 Formulario Grossman
+        </button>
+        <button class="btn btn-secondary btn-sm btn-icon" id="btn-toggle-sound" type="button" title="Activar/Silenciar sonido" aria-label="Activar o silenciar sonido">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         SCREEN 1: LOBBY / HOME
+         ===================================================================== -->
+    <main id="screen-lobby" class="screen active">
+      <section class="card hero-card">
+        <div class="hero-badge">🎓 Preparación Prueba N° 3 • Grossman &amp; Flores Godoy (7ª ed.) • 48 Ejercicios</div>
+        <h1 class="hero-title">
+          Desafío Grossman: <span>Transformaciones Lineales y Cambio de Base</span>
+        </h1>
+        <p class="hero-subtitle">
+          Domina matrices de transición, núcleo e imagen, representaciones matriciales en bases no estándar, isomorfismos e isometrías (Secciones 5.6 y 7.1–7.5) en tres niveles de dificultad con pautas paso a paso.
+        </p>
+        <div class="hero-stats" id="lobby-stats">
+          <!-- Populated dynamically from localStorage -->
+        </div>
+      </section>
+
+      <div class="mode-grid">
+        <!-- Campaign Column -->
+        <section class="card">
+          <div class="section-heading">
+            <h2>🏆 Modo Campaña <span class="tag">4 Niveles</span></h2>
+            <button class="unlock-link" id="btn-unlock-all" type="button" title="Desbloquear todos los niveles de esta dificultad">
+              Desbloquear todos
+            </button>
+          </div>
+
+          <!-- 3-Tab Difficulty Selector -->
+          <div class="campaign-diff-tabs" id="campaign-diff-tabs" role="tablist" aria-label="Selector de dificultad de Campaña">
+            <button type="button" class="diff-tab basico active" data-diff="basico" role="tab" aria-selected="true">🟢 Básico</button>
+            <button type="button" class="diff-tab intermedio" data-diff="intermedio" role="tab" aria-selected="false">🟡 Intermedio</button>
+            <button type="button" class="diff-tab avanzado" data-diff="avanzado" role="tab" aria-selected="false">🔴 Avanzado</button>
+          </div>
+
+          <div class="diff-desc-bar basico" id="campaign-diff-desc">
+            <span>Conceptos clave, bases en ℝ² y cálculos directos.</span>
+            <span class="diff-xp-pill">Base 100 XP</span>
+          </div>
+
+          <p style="font-size: 13.5px; color: var(--ink-muted); margin-bottom: 14px;">
+            Avanza por las 4 unidades con <strong>3 vidas ❤️</strong>, rachas multiplicadoras (<strong>×1, ×2, ×3</strong>) y progreso independiente por dificultad.
+          </p>
+
+          <div class="levels-list" id="campaign-levels-list">
+            <!-- Level cards rendered via JS -->
+          </div>
+        </section>
+
+        <!-- Free Practice Column -->
+        <section class="card">
+          <div class="section-heading">
+            <h2>🧪 Entrenamiento Libre <span class="tag teal">∞ Vidas</span></h2>
+          </div>
+          <div class="practice-box">
+            <div class="form-group">
+              <label>Filtro de dificultad</label>
+              <div class="practice-diff-grid" id="practice-diff-grid">
+                <button type="button" class="pdiff-pill basico" data-pdiff="basico">🟢 Básico</button>
+                <button type="button" class="pdiff-pill intermedio" data-pdiff="intermedio">🟡 Intermedio</button>
+                <button type="button" class="pdiff-pill avanzado" data-pdiff="avanzado">🔴 Avanzado</button>
+                <button type="button" class="pdiff-pill all active" data-pdiff="all">🎲 Todas</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Selecciona sección de Grossman</label>
+              <div class="topic-select-list" id="practice-topic-list">
+                <label class="topic-radio selected" data-topic="all">
+                  <input type="radio" name="practice-topic" value="all" checked />
+                  <span>🎲 Todo Mezclado</span>
+                  <span class="topic-count" data-count-for="all">48 preg.</span>
+                </label>
+                <label class="topic-radio" data-topic="1">
+                  <input type="radio" name="practice-topic" value="1" />
+                  <span>Sec. 5.6 • Cambio de Base</span>
+                  <span class="topic-count" data-count-for="1">12 preg.</span>
+                </label>
+                <label class="topic-radio" data-topic="2">
+                  <input type="radio" name="practice-topic" value="2" />
+                  <span>Sec. 7.1–7.2 • Núcleo e Imagen</span>
+                  <span class="topic-count" data-count-for="2">12 preg.</span>
+                </label>
+                <label class="topic-radio" data-topic="3">
+                  <input type="radio" name="practice-topic" value="3" />
+                  <span>Sec. 7.3 • Matriz A<sub>T</sub> en otras bases</span>
+                  <span class="topic-count" data-count-for="3">12 preg.</span>
+                </label>
+                <label class="topic-radio" data-topic="4">
+                  <input type="radio" name="practice-topic" value="4" />
+                  <span>Sec. 7.4–7.5 • Isomorfismos e Isometrías</span>
+                  <span class="topic-count" data-count-for="4">12 preg.</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Temporizador por pregunta</label>
+              <div class="timer-toggle-group">
+                <button type="button" class="toggle-pill active" id="timer-opt-off" data-timer="0">
+                  ∞ Sin límite
+                </button>
+                <button type="button" class="toggle-pill" id="timer-opt-90" data-timer="90">
+                  ⏱️ 90s / pregunta
+                </button>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-teal" id="btn-start-practice" style="width: 100%; margin-top: 4px;">
+              Iniciar Entrenamiento Libre →
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         SCREEN 2: ACTIVE GAMEPLAY
+         ===================================================================== -->
+    <section id="screen-game" class="screen">
+      <!-- Top HUD -->
+      <div class="hud-card">
+        <div class="hud-top">
+          <div class="hud-mode-label">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-exit-game" style="padding: 4px 10px; min-height: 30px;">← Salir</button>
+            <span id="hud-title">Nivel 1: Cambio de Base</span>
+            <span class="diff-badge basico" id="hud-diff">🟢 Básico</span>
+          </div>
+          <div class="hud-metrics">
+            <span class="hud-pill" id="hud-counter">1 / 4</span>
+            <span class="hud-pill xp" id="hud-xp">⭐ 0 XP</span>
+            <span class="hud-pill streak" id="hud-streak">🔥 0 (×1)</span>
+            <span class="hud-pill hearts" id="hud-hearts">❤️❤️❤️</span>
+            <span class="hud-pill timer" id="hud-timer" style="display: none;">⏱️ 90s</span>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="hud-progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Question Card -->
+      <article class="card question-card" id="question-card">
+        <div class="q-meta-row">
+          <div class="q-badges">
+            <span class="source-badge" id="q-source-badge">Grossman • Sec. 5.6</span>
+            <span class="type-badge" id="q-type-badge">Selección Múltiple</span>
+            <span class="diff-badge basico" id="q-diff-badge">🟢 Básico</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-amber btn-sm" id="btn-hint">
+              💡 Pista Teórica
+            </button>
+          </div>
+        </div>
+
+        <div class="q-prompt" id="q-prompt"></div>
+
+        <div class="hint-box" id="hint-box"></div>
+
+        <!-- Dynamic interactive mechanic container -->
+        <div id="q-interaction"></div>
+
+        <!-- Feedback & Pauta Paso a Paso -->
+        <div class="feedback-panel" id="feedback-panel">
+          <div class="feedback-banner" id="feedback-banner">
+            <span id="feedback-status-text">¡Correcto!</span>
+            <span class="xp-gain-pill" id="feedback-xp-text">+100 XP</span>
+          </div>
+          <div class="pauta-body">
+            <div class="pauta-title">📝 Pauta Paso a Paso</div>
+            <div id="pauta-text"></div>
+          </div>
+          <div class="pauta-footer">
+            <button type="button" class="btn btn-primary" id="btn-next-question">
+              Siguiente Pregunta →
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 3: END-OF-SESSION DIAGNOSTIC
+         ===================================================================== -->
+    <section id="screen-summary" class="screen">
+      <div class="card">
+        <div class="summary-header">
+          <div class="summary-medal" id="summary-medal">🏅</div>
+          <h2 class="summary-title" id="summary-title">Diagnóstico Pre-Prueba N° 3</h2>
+          <div id="summary-diff-wrap" style="margin-top: 6px;"></div>
+          <p class="summary-sub" id="summary-sub">Resultados de tu sesión de práctica</p>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-value amber" id="sum-xp">0</div>
+            <div class="kpi-label">XP Obtenidos</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-value teal" id="sum-accuracy">0%</div>
+            <div class="kpi-label">Precisión</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-value" id="sum-correct">0/0</div>
+            <div class="kpi-label">Aciertos</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-value crimson" id="sum-streak">0</div>
+            <div class="kpi-label">Racha Máxima</div>
+          </div>
+        </div>
+
+        <h3 style="font-size: 15px; font-weight: 800; color: var(--ink); margin-bottom: 12px;">
+          📊 Dominio por Tema (Grossman 7ª ed.)
+        </h3>
+        <div class="mastery-list" id="summary-mastery-list"></div>
+
+        <div class="rec-box" id="summary-recommendation"></div>
+
+        <div class="summary-actions" id="summary-actions"></div>
+      </div>
+    </section>
+
+    <footer class="footer-credit">
+      Basado en S. I. Grossman &amp; J. J. Flores Godoy, <em>Álgebra Lineal</em> (7ª ed., Sec. 5.6 y 7.1–7.5) • Material de apoyo Prueba N° 3
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: FORMULARIO GROSSMAN (TEOREMAS CLAVE)
+       ===================================================================== -->
+  <div class="modal-backdrop" id="modal-formulario" role="dialog" aria-modal="true" aria-labelledby="modal-form-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-form-title">📖 Formulario Grossman — Teoremas Clave</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-formulario">Cerrar ✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="theorem-card">
+          <h4>1. Matriz de Transición y Cambio de Base (Sec. 5.6)</h4>
+          <p>
+            <strong>Definición 5.6.1 &amp; Teorema 5.6.1:</strong> La matriz de transición <span class="m">A</span> de la base <span class="m">B<sub>1</sub> = {u<sub>1</sub>, …, u<sub>n</sub>}</span> a <span class="m">B<sub>2</sub></span> tiene por columnas las coordenadas <span class="m">(u<sub>j</sub>)<sub>B<sub>2</sub></sub></span> y cumple <span class="m">(x)<sub>B<sub>2</sub></sub> = A(x)<sub>B<sub>1</sub></sub></span>.
+          </p>
+          <div class="formula-highlight">
+            De <span class="m">B<sub>1</sub> → E</span> (canónica): columnas de <span class="m">C</span> = vectores de <span class="m">B<sub>1</sub></span> &nbsp;|&nbsp; De <span class="m">E → B<sub>2</sub></span>: <span class="m">A = C<sup>−1</sup></span> (Teor. 5.6.2)
+          </div>
+          <p>
+            <strong>Ecuación 5.6.15 (puente por la base canónica <span class="m">E</span>):</strong> Para ir de <span class="m">B<sub>1</sub> → B<sub>2</sub></span>:
+          </p>
+          <div class="formula-highlight">
+            <span class="m">A<sub>B<sub>1</sub>→B<sub>2</sub></sub> = C<sub>B<sub>2</sub>→E</sub><sup>−1</sup> · C<sub>B<sub>1</sub>→E</sub></span>
+          </div>
+        </div>
+
+        <div class="theorem-card">
+          <h4>2. Núcleo, Imagen y Teorema de la Dimensión (Sec. 7.1–7.2)</h4>
+          <p>Para toda transformación lineal <span class="m">T: V → W</span> con <span class="m">dim(V) &lt; ∞</span>:</p>
+          <ul>
+            <li><strong>Núcleo:</strong> <span class="m">Nu(T) = {v ∈ V : T(v) = 0}</span>, con nulidad <span class="m">ν(T) = dim(Nu(T))</span>.</li>
+            <li><strong>Imagen:</strong> <span class="m">Im(T) = {w ∈ W : w = T(v) para algún v ∈ V}</span>, con rango <span class="m">ρ(T) = dim(Im(T))</span>.</li>
+          </ul>
+          <div class="formula-highlight">
+            Teorema de la Dimensión (Rango–Nulidad): &nbsp; <span class="m">ν(T) + ρ(T) = dim(V)</span>
+          </div>
+        </div>
+
+        <div class="theorem-card">
+          <h4>3. Representación Matricial <span class="m">A<sub>T</sub></span> en Bases No Estándar (Sec. 7.3)</h4>
+          <p>
+            <strong>Teorema 7.3.3:</strong> Existe una única matriz <span class="m">A<sub>T</sub></span> respecto a <span class="m">B<sub>1</sub></span> (partida) y <span class="m">B<sub>2</sub></span> (llegada) tal que <span class="m">(Tx)<sub>B<sub>2</sub></sub> = A<sub>T</sub>(x)<sub>B<sub>1</sub></sub></span>. Sus columnas son <span class="m">(T(v<sub>j</sub>))<sub>B<sub>2</sub></sub></span>.
+          </p>
+          <p style="margin-top: 6px;">
+            <strong>Teorema 7.3.5 (Figura 7.5):</strong> Si <span class="m">C</span> es la matriz estándar, <span class="m">A<sub>1</sub></span> pasa de <span class="m">B<sub>1</sub> → S<sub>n</sub></span> y <span class="m">A<sub>2</sub></span> pasa de <span class="m">B<sub>2</sub> → S<sub>m</sub></span>:
+          </p>
+          <div class="formula-highlight">
+            <span class="m">A<sub>T</sub> = A<sub>2</sub><sup>−1</sup> · C · A<sub>1</sub></span> &nbsp;&nbsp;|&nbsp;&nbsp; <span class="m">C = A<sub>2</sub> · A<sub>T</sub> · A<sub>1</sub><sup>−1</sup></span>
+            <div style="font-size: 12px; font-weight: 600; margin-top: 4px; color: var(--ink-muted);">
+              Camino (de derecha a izquierda): B<sub>1</sub> —(A<sub>1</sub>)→ S<sub>n</sub> —(C)→ S<sub>m</sub> —(A<sub>2</sub><sup>−1</sup>)→ B<sub>2</sub>
+            </div>
+          </div>
+          <p>
+            Si <span class="m">B<sub>1</sub> = B<sub>2</sub> = B</span>, entonces <span class="m">A<sub>T</sub> = A<sup>−1</sup> C A</span> (matrices <strong>semejantes</strong>: comparten determinante, rango, nulidad y valores propios).
+          </p>
+        </div>
+
+        <div class="theorem-card">
+          <h4>4. Isomorfismos e Isometrías (Sec. 7.4–7.5)</h4>
+          <ul>
+            <li><strong>Isomorfismo (<span class="m">T: V → W</span> biyectiva):</strong> Si <span class="m">dim V = dim W = n</span>, equivale a <span class="m">Nu(T) = {0}</span>, <span class="m">Im(T) = W</span>, o <span class="m">det(A<sub>T</sub>) ≠ 0</span> en cualquier par de bases. Dos espacios finitos reales son isomorfos ssi tienen igual dimensión.</li>
+            <li><strong>Isometría lineal en <span class="bb">ℝ</span><sup>n</sup>:</strong> Preserva longitudes y producto interno (<span class="m">‖Tx‖ = ‖x‖</span>). Su matriz estándar <span class="m">Q</span> es <strong>ortogonal</strong>:</li>
+          </ul>
+          <div class="formula-highlight">
+            <span class="m">Q<sup>T</sup> Q = I</span> &nbsp;⇒&nbsp; <span class="m">Q<sup>−1</sup> = Q<sup>T</sup></span> &nbsp;y&nbsp; <span class="m">det(Q) = ±1</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast message box (no alert/confirm) -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* =========================================================================
+       PURE CSS MATH RENDERING HELPERS (Zero external CDNs)
+       ========================================================================= */
+    function M(text) { return `<span class="m">${text}</span>`; }
+    function MR(text) { return `<span class="m-rm">${text}</span>`; }
+    function R(n) { return `<span class="bb">ℝ</span>${n ? `<sup>${n}</sup>` : ""}`; }
+    function F(num, den) { return `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`; }
+    function MAT(rows, opts = {}) {
+      const cols = rows[0].length;
+      const smallClass = opts.small ? " mat-sm" : "";
+      const cells = rows.flat().map((c) => `<span>${c}</span>`).join("");
+      const prefix = opts.prefix ? `<span>${opts.prefix}</span>` : "";
+      const sub = opts.sub ? `<span class="mat-sub">${opts.sub}</span>` : "";
+      const sup = opts.sup ? `<sup style="align-self:flex-start;margin-left:1px;">${opts.sup}</sup>` : "";
+      return `<span class="mat-wrap">${prefix}<span class="mat${smallClass}" style="grid-template-columns: repeat(${cols}, auto);">${cells}</span>${sub}${sup}</span>`;
+    }
+    function VEC(items, sub = "") { return MAT(items.map((x) => [x]), { small: true, sub }); }
+    function ROWOP(label) { return `<span class="row-op"><span>${label}</span><span class="arrow">⇒</span></span>`; }
+
+    /* =========================================================================
+       SUBTLE WEB AUDIO SOUND SYNTHESIZER (Zero external URLs, try/catch safe)
+       ========================================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        try {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+          }
+          if (ctx.state === "suspended") ctx.resume();
+          return ctx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function tone(freq, duration, type = "sine", vol = 0.08, delay = 0) {
+        const c = ensureCtx();
+        if (!c) return;
+        try {
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+          gain.gain.setValueAtTime(0.0001, c.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(vol, c.currentTime + delay + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(c.currentTime + delay);
+          osc.stop(c.currentTime + delay + duration + 0.02);
+        } catch (e) { /* ignore audio errors */ }
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          if (enabled) tone(523.25, 0.09, "triangle", 0.06);
+          return enabled;
+        },
+        correct(streak) {
+          const boost = Math.min(streak, 5) * 28;
+          tone(523.25 + boost, 0.12, "triangle", 0.08, 0);
+          tone(659.25 + boost, 0.16, "triangle", 0.09, 0.08);
+        },
+        wrong() {
+          tone(220, 0.16, "sawtooth", 0.05, 0);
+          tone(185, 0.22, "sawtooth", 0.05, 0.11);
+        },
+        click() { tone(440, 0.05, "sine", 0.04, 0); },
+        win() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.22, "triangle", 0.08, i * 0.09));
+        }
+      };
+    })();
+
+    /* =========================================================================
+       DIFFICULTY TIERS, LEVELS & TOPICS METADATA
+       ========================================================================= */
+    const DIFFICULTIES = {
+      basico: {
+        id: "basico",
+        label: "Básico",
+        icon: "🟢",
+        pillText: "🟢 Básico",
+        baseXP: 100,
+        desc: "Conceptos clave, bases en ℝ² y cálculos directos.",
+        next: "intermedio"
+      },
+      intermedio: {
+        id: "intermedio",
+        label: "Intermedio",
+        icon: "🟡",
+        pillText: "🟡 Intermedio",
+        baseXP: 150,
+        desc: "Bases no estándar, polinomios Pₙ, matrices M₂₂ y Teorema 7.3.5.",
+        next: "avanzado"
+      },
+      avanzado: {
+        id: "avanzado",
+        label: "Avanzado",
+        icon: "🔴",
+        pillText: "🔴 Avanzado",
+        baseXP: 200,
+        desc: "Desafíos en ℝ³ y ℝ⁴, parámetros, preimágenes y nivel Prueba N° 3.",
+        next: null
+      }
+    };
+
+    const LEVELS = [
+      {
+        id: 1,
+        title: "Nivel 1: Cambio de Base",
+        badgeIcon: "📐",
+        subtitles: {
+          basico: "Sec. 5.6 • Transiciones en ℝ², base canónica y Teor. 5.6.2 (4 preg.)",
+          intermedio: "Sec. 5.6 • Coordenadas en ℝ², polinomios P₁ y Ec. 5.6.15 (4 preg.)",
+          avanzado: "Sec. 5.6 • Transiciones en ℝ³ y cambio de base en ℝ⁴ (4 preg.)"
+        }
+      },
+      {
+        id: 2,
+        title: "Nivel 2: Núcleo e Imagen",
+        badgeIcon: "🎯",
+        subtitles: {
+          basico: "Sec. 7.1–7.2 • Linealidad, rango–nulidad y núcleo en ℝ³ (4 preg.)",
+          intermedio: "Sec. 7.1–7.2 • Núcleo e imagen en ℝ⁴, P₃ y M₂₂ (4 preg.)",
+          avanzado: "Sec. 7.1–7.2 • M₂₂, ℝ⁴–ℝ⁵ y parámetro α estilo Prueba N° 3 (4 preg.)"
+        }
+      },
+      {
+        id: 3,
+        title: "Nivel 3: Matriz Aₜ en Otras Bases",
+        badgeIcon: "🔀",
+        subtitles: {
+          basico: "Sec. 7.3 • Matrices estándar en ℝ², ℝ³ y derivada en P₂ (4 preg.)",
+          intermedio: "Sec. 7.3 • Diagrama Fig. 7.5, diagonalización y bases B₁ ≠ B₂ (4 preg.)",
+          avanzado: "Sec. 7.3 • Operador en P₂, M(T)ᴅᴅ, Nu(h) en C₄ y M(T)ᴇᴇ (4 preg.)"
+        }
+      },
+      {
+        id: 4,
+        title: "Nivel 4: Isomorfismos, Isometrías y Desafío Prueba N° 3",
+        badgeIcon: "🏅",
+        subtitles: {
+          basico: "Sec. 7.4–7.5 • Dimensión, isomorfismos básicos y matrices ortogonales (4 preg.)",
+          intermedio: "Sec. 7.3–7.5 • Semejanza en ℝ⁴, operadores en Pₙ y simétricas (4 preg.)",
+          avanzado: "Sec. 7.4–7.5 • Parámetro k, suma directa y restricción g|Nu(f) (4 preg.)"
+        }
+      }
+    ];
+
+    const TOPICS = {
+      cambio_base: {
+        name: "Cambio de Base (Sec. 5.6)",
+        grossmanRef: "Sección 5.6 (Def. 5.6.1, Teoremas 5.6.1–5.6.2 y Ec. 5.6.15)"
+      },
+      nucleo_imagen: {
+        name: "Núcleo e Imagen (Sec. 7.1–7.2)",
+        grossmanRef: "Secciones 7.1–7.2 (Definición 7.2.1 y Teorema de la Dimensión)"
+      },
+      matriz_at: {
+        name: "Matriz Aₜ en Otras Bases (Sec. 7.3)",
+        grossmanRef: "Sección 7.3 (Teoremas 7.3.3, 7.3.5 y Figura 7.5)"
+      },
+      iso: {
+        name: "Isomorfismos e Isometrías (Sec. 7.4–7.5)",
+        grossmanRef: "Secciones 7.4–7.5 (Isomorfismos, det(Aₜ) ≠ 0 e Isometrías ortogonales)"
+      }
+    };
+
+    /* =========================================================================
+       COMPLETE 48-QUESTION VERIFIED BANK (4 LEVELS × 3 DIFFICULTIES × 4 Qs)
+       ========================================================================= */
+    const QUESTION_BANK = [
+      /* ================= LEVEL 1: CAMBIO DE BASE (Sec. 5.6) ================= */
+      /* --- BÁSICO --- */
+      {
+        id: "L1-B1", level: 1, difficulty: "basico", topic: "cambio_base",
+        type: "matrix", size: 2, lhs: M("A<sub>B<sub>1</sub>→E</sub> ="),
+        source: "Grossman • Autoevaluación 5.6 II",
+        prompt: `Construye la matriz de transición en ${R(2)} desde ${M("B<sub>1</sub> = {(2, 3), (3, 4)}")} hacia la base canónica ${M("E = {(1, 0), (0, 1)}")}.`,
+        answer: [[2, 3], [3, 4]],
+        hint: `Las columnas de la matriz de transición hacia ${M("E")} son directamente los vectores de ${M("B<sub>1</sub>")} en ${M("E")} (<strong>Def. 5.6.1</strong>).`,
+        explanation: `Por la <strong>Definición 5.6.1</strong>, las columnas de ${M("A<sub>B<sub>1</sub>→E</sub>")} son los vectores de ${M("B<sub>1</sub>")} expresados en la base canónica: col 1 = ${VEC([2, 3])} y col 2 = ${VEC([3, 4])}.<div class="q-math-block">${M("A<sub>B<sub>1</sub>→E</sub> =")} ${MAT([[2, 3], [3, 4]], { small: true })}</div>`
+      },
+      {
+        id: "L1-B2", level: 1, difficulty: "basico", topic: "cambio_base",
+        type: "mc", cols: 2,
+        source: "Grossman • Autoevaluación 5.6 I",
+        prompt: `En ${R(2)}, ¿cuál es la matriz de transición de la base canónica ${M("E = {(1, 0), (0, 1)}")} a la base ${M("B<sub>2</sub> = {(2, 3), (3, 4)}")}?`,
+        options: [
+          { html: MAT([[-4, 3], [3, -2]]), correct: true },
+          { html: MAT([[2, 3], [3, 4]]), correct: false },
+          { html: MAT([[-4, -3], [3, 2]]), correct: false },
+          { html: MAT([[2, -3], [3, -4]]), correct: false }
+        ],
+        hint: `Forma ${M("C =")} ${MAT([[2, 3], [3, 4]], { small: true })} (que va de ${M("B<sub>2</sub> → E")}) e inviértela usando el <strong>Teorema 5.6.2</strong>.`,
+        explanation: `Tenemos ${M("C =")} ${MAT([[2, 3], [3, 4]], { small: true })} con ${M("det(C) = 2(4) − 3(3) = −1")}. Por el <strong>Teorema 5.6.2</strong>:<div class="q-math-block">${M("C<sup>−1</sup> =")} ${F("1", "−1")} ${MAT([[4, -3], [-3, 2]], { small: true })} ${M("=")} ${MAT([[-4, 3], [3, -2]], { small: true })}</div>`
+      },
+      {
+        id: "L1-B3", level: 1, difficulty: "basico", topic: "cambio_base",
+        type: "mc", cols: 2,
+        source: "Grossman • Sec. 5.6 (Coordenadas en ℝ²)",
+        prompt: `Sea ${M("B<sub>2</sub> = {(1, 2), (3, 5)}")} base de ${R(2)}. Si ${M("x = (5, 9)")} en la base canónica ${M("E")}, ¿cuál es su vector de coordenadas ${M("(x)<sub>B<sub>2</sub></sub>")}?`,
+        options: [
+          { html: VEC([2, 1], "B<sub>2</sub>"), correct: true },
+          { html: VEC([1, 2], "B<sub>2</sub>"), correct: false },
+          { html: VEC([-2, 1], "B<sub>2</sub>"), correct: false },
+          { html: VEC([32, 55], "B<sub>2</sub>"), correct: false }
+        ],
+        hint: `Calcula ${M("C<sup>−1</sup>(5, 9)<sup>T</sup>")} con ${M("C =")} ${MAT([[1, 3], [2, 5]], { small: true })}, o verifica qué combinación ${M("c<sub>1</sub>(1, 2) + c<sub>2</sub>(3, 5)")} da ${M("(5, 9)")}.`,
+        explanation: `Con ${M("C =")} ${MAT([[1, 3], [2, 5]], { small: true })}, ${M("det(C) = −1")} y ${M("C<sup>−1</sup> =")} ${MAT([[-5, 3], [2, -1]], { small: true })}.<div class="q-math-block">${M("(x)<sub>B<sub>2</sub></sub> =")} ${MAT([[-5, 3], [2, -1]], { small: true })} ${VEC([5, 9])} ${M("=")} ${VEC([2, 1], "B<sub>2</sub>")}</div>Verificación: ${M("2(1, 2) + 1(3, 5) = (5, 9)")}.`
+      },
+      {
+        id: "L1-B4", level: 1, difficulty: "basico", topic: "cambio_base",
+        type: "tf",
+        source: "Grossman • Teorema 5.6.2",
+        prompt: `<strong>Verdadero o Falso:</strong> Si ${M("A")} es la matriz de transición de la base ${M("B<sub>1</sub>")} a la base ${M("B<sub>2</sub>")}, entonces ${M("A<sup>−1</sup>")} siempre existe y es la matriz de transición de ${M("B<sub>2</sub>")} a ${M("B<sub>1</sub>")}.`,
+        answer: true,
+        hint: `Analiza la independencia lineal de las columnas de ${M("A")} y despeja ${M("(x)<sub>B<sub>1</sub></sub>")} de ${M("(x)<sub>B<sub>2</sub></sub> = A(x)<sub>B<sub>1</sub></sub>")}.`,
+        explanation: `<strong>Verdadero.</strong> Por el <strong>Teorema 5.6.2</strong>, las columnas de ${M("A")} son linealmente independientes, luego ${M("A")} es invertible y ${M("(x)<sub>B<sub>1</sub></sub> = A<sup>−1</sup>(x)<sub>B<sub>2</sub></sub>")}.`
+      },
+
+      /* --- INTERMEDIO --- */
+      {
+        id: "L1-I1", level: 1, difficulty: "intermedio", topic: "cambio_base",
+        type: "mc", cols: 2,
+        source: "Grossman • Sec. 5.6, p. 363",
+        prompt: `En ${R(2)}, sea ${M("B<sub>2</sub> = {(1, 3), (−1, 2)}")}. Si ${M("(x)<sub>E</sub> =")} ${VEC([3, -4])}, ¿cuál es ${M("(x)<sub>B<sub>2</sub></sub>")}?`,
+        options: [
+          { html: VEC([F(2, 5), F("-13", 5)], "B<sub>2</sub>"), correct: true },
+          { html: VEC([7, 1], "B<sub>2</sub>"), correct: false },
+          { html: VEC([F("-2", 5), F(13, 5)], "B<sub>2</sub>"), correct: false },
+          { html: VEC([2, -1], "B<sub>2</sub>"), correct: false }
+        ],
+        hint: `Halla ${M("A = C<sup>−1</sup>")} con ${M("C =")} ${MAT([[1, -1], [3, 2]], { small: true })} y multiplica ${M("A(x)<sub>E</sub>")}.`,
+        explanation: `Con ${M("C =")} ${MAT([[1, -1], [3, 2]], { small: true })}, ${M("det(C) = 5")} y ${M("A = C<sup>−1</sup> =")} ${F(1, 5)}${MAT([[2, 1], [-3, 1]], { small: true })}.<div class="q-math-block">${M("(x)<sub>B<sub>2</sub></sub> =")} ${F(1, 5)} ${MAT([[2, 1], [-3, 1]], { small: true })} ${VEC([3, -4])} ${M("=")} ${VEC([F(2, 5), F("-13", 5)], "B<sub>2</sub>")}</div>`
+      },
+      {
+        id: "L1-I2", level: 1, difficulty: "intermedio", topic: "cambio_base",
+        type: "mc", cols: 2,
+        source: "Grossman • Autoevaluación 5.6 III",
+        prompt: `En ${M("P<sub>1</sub>")}, ¿cuál es la matriz de transición de la base estándar ${M("{1, x}")} a la base ${M("{2 + 3x, −4 + 5x}")}?`,
+        options: [
+          { html: MAT([[5, 4], [-3, 2]], { prefix: F(1, 22) }), correct: true },
+          { html: MAT([[2, -4], [3, 5]]), correct: false },
+          { html: MAT([[5, -4], [3, 2]], { prefix: F(1, 22) }), correct: false },
+          { html: MAT([[5, 4], [-3, 2]], { prefix: F(1, 2) }), correct: false }
+        ],
+        hint: `Escribe los polinomios en coordenadas de ${M("{1, x}")} como columnas de ${M("C")} y calcula ${M("C<sup>−1</sup>")}.`,
+        explanation: `En la base estándar ${M("{1, x}")}, ${M("C =")} ${MAT([[2, -4], [3, 5]], { small: true })} con ${M("det(C) = 10 − (−12) = 22")}.<div class="q-math-block">${M("C<sup>−1</sup> =")} ${F(1, 22)} ${MAT([[5, 4], [-3, 2]], { small: true })}</div>`
+      },
+      {
+        id: "L1-I3", level: 1, difficulty: "intermedio", topic: "cambio_base",
+        type: "diagram", diagramKind: "change_basis", lhs: M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub> ="),
+        source: "Grossman • Ec. 5.6.15",
+        prompt: `Para hallar ${M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub>")} pasando por la base canónica ${M("E")} (${M("B<sub>1</sub> → E → B<sub>2</sub>")}), selecciona los bloques de <strong>izquierda a derecha</strong>:`,
+        tiles: [
+          { id: "C2inv", label: `C<sub>B<sub>2</sub>→E</sub><sup>−1</sup>`, arrowId: "arr-e-b2" },
+          { id: "C1", label: `C<sub>B<sub>1</sub>→E</sub>`, arrowId: "arr-b1-e" },
+          { id: "C1inv", label: `C<sub>B<sub>1</sub>→E</sub><sup>−1</sup>`, arrowId: null },
+          { id: "C2", label: `C<sub>B<sub>2</sub>→E</sub>`, arrowId: null }
+        ],
+        correctSeq: ["C2inv", "C1"],
+        hint: `La matriz más a la derecha actúa primero sobre ${M("(x)<sub>B<sub>1</sub></sub>")}, llevándolo a ${M("E")}; luego la izquierda lo traslada a ${M("B<sub>2</sub>")}.`,
+        explanation: `Primero ${M("C<sub>B<sub>1</sub>→E</sub>")} pasa ${M("(x)<sub>B<sub>1</sub></sub>")} a ${M("(x)<sub>E</sub>")}, y luego ${M("C<sub>B<sub>2</sub>→E</sub><sup>−1</sup>")} lo transforma en ${M("(x)<sub>B<sub>2</sub></sub>")}:<div class="q-math-block">${M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub> = C<sub>B<sub>2</sub>→E</sub><sup>−1</sup> · C<sub>B<sub>1</sub>→E</sub>")} &nbsp; (Ec. 5.6.15)</div>`
+      },
+      {
+        id: "L1-I4", level: 1, difficulty: "intermedio", topic: "cambio_base",
+        type: "matrix", size: 2, lhs: M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub> ="),
+        source: "Grossman • Sec. 5.6 (Dos bases no estándar)",
+        prompt: `En ${R(2)}, sean ${M("B<sub>1</sub> = {(1, 1), (1, 2)}")} y ${M("B<sub>2</sub> = {(2, 1), (1, 1)}")}. Construye la matriz de transición ${M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub>")} de ${M("B<sub>1</sub>")} a ${M("B<sub>2</sub>")}.`,
+        answer: [[0, -1], [1, 3]],
+        hint: `Usa la Ec. 5.6.15: ${M("C<sub>B<sub>2</sub>→E</sub><sup>−1</sup> · C<sub>B<sub>1</sub>→E</sub>")}. Nota que ${M("det(C<sub>B<sub>2</sub>→E</sub>) = 1")}.`,
+        explanation: `Con ${M("C<sub>B<sub>2</sub>→E</sub> =")} ${MAT([[2, 1], [1, 1]], { small: true })} (${M("det = 1")}), su inversa es ${MAT([[1, -1], [-1, 2]], { small: true })}.<div class="q-math-block">${M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub> =")} ${MAT([[1, -1], [-1, 2]], { small: true })} ${MAT([[1, 1], [1, 2]], { small: true })} ${M("=")} ${MAT([[0, -1], [1, 3]], { small: true })}</div>`
+      },
+
+      /* --- AVANZADO --- */
+      {
+        id: "L1-A1", level: 1, difficulty: "avanzado", topic: "cambio_base",
+        type: "mc", cols: 2,
+        source: "Grossman • Sec. 5.6 en ℝ³",
+        prompt: `Sean ${M("B<sub>1</sub> = {(1, 0, 1), (0, 1, 1), (1, 1, 0)}")} y ${M("B<sub>2</sub> = {(1, 0, 0), (1, 1, 0), (1, 1, 1)}")} bases de ${R(3)}. ¿Cuál es ${M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub>")}?`,
+        options: [
+          { html: MAT([[1, -1, 0], [-1, 0, 1], [1, 1, 0]]), correct: true },
+          { html: MAT([[1, 0, 1], [0, 1, 1], [1, 1, 0]]), correct: false },
+          { html: MAT([[1, 1, 0], [0, 1, 1], [-1, 0, 1]]), correct: false },
+          { html: MAT([[1, -1, 1], [-1, 0, 1], [0, 1, 0]]), correct: false }
+        ],
+        hint: `Expresa cada vector de ${M("B<sub>1</sub>")} en la base triangular ${M("B<sub>2</sub> = {w<sub>1</sub>, w<sub>2</sub>, w<sub>3</sub>}")} leyendo de abajo hacia arriba.`,
+        explanation: `• ${M("(1, 0, 1) = 1w<sub>1</sub> − 1w<sub>2</sub> + 1w<sub>3</sub>")} ⇒ col 1 = ${M("(1, −1, 1)<sup>T</sup>")}<br/>• ${M("(0, 1, 1) = −1w<sub>1</sub> + 0w<sub>2</sub> + 1w<sub>3</sub>")} ⇒ col 2 = ${M("(−1, 0, 1)<sup>T</sup>")}<br/>• ${M("(1, 1, 0) = 0w<sub>1</sub> + 1w<sub>2</sub> + 0w<sub>3</sub>")} ⇒ col 3 = ${M("(0, 1, 0)<sup>T</sup>")}<div class="q-math-block">${M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub> =")} ${MAT([[1, -1, 0], [-1, 0, 1], [1, 1, 0]], { small: true })}</div>`
+      },
+      {
+        id: "L1-A2", level: 1, difficulty: "avanzado", topic: "cambio_base",
+        type: "matrix", size: 3, lhs: M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub> ="),
+        source: "Grossman • Problemas 5.6 en ℝ³",
+        prompt: `Sean ${M("B<sub>1</sub> = {(1, 1, 0), (0, 1, 1), (1, 0, 1)}")} y ${M("B<sub>2</sub> = {(1, 0, 0), (1, 1, 0), (1, 1, 1)}")} bases de ${R(3)}. Construye la matriz de transición ${M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub>")}.`,
+        answer: [[0, -1, 1], [1, 0, -1], [0, 1, 1]],
+        hint: `Para todo ${M("(x, y, z)")} en ${M("B<sub>2</sub>")}: ${M("c<sub>3</sub> = z")}, ${M("c<sub>2</sub> = y − z")} y ${M("c<sub>1</sub> = x − y")}.`,
+        explanation: `Escribiendo cada vector de ${M("B<sub>1</sub>")} en ${M("B<sub>2</sub> = {w<sub>1</sub>, w<sub>2</sub>, w<sub>3</sub>}")}:<br/>• ${M("(1, 1, 0) = 0w<sub>1</sub> + 1w<sub>2</sub> + 0w<sub>3</sub>")}<br/>• ${M("(0, 1, 1) = −1w<sub>1</sub> + 0w<sub>2</sub> + 1w<sub>3</sub>")}<br/>• ${M("(1, 0, 1) = 1w<sub>1</sub> − 1w<sub>2</sub> + 1w<sub>3</sub>")}<div class="q-math-block">${M("A<sub>B<sub>1</sub>→B<sub>2</sub></sub> =")} ${MAT([[0, -1, 1], [1, 0, -1], [0, 1, 1]], { small: true })}</div>`
+      },
+      {
+        id: "L1-A3", level: 1, difficulty: "avanzado", topic: "cambio_base",
+        type: "mc", cols: 2,
+        source: "Estilo Prueba N° 3 • Sec. 5.6",
+        prompt: `En ${R(3)}, si las matrices de cambio de base hacia la canónica son:<div class="q-math-block">${M("C<sub>E←B</sub> =")} ${MAT([[1, 0, 1], [0, 1, 1], [1, 1, 1]], { small: true })} &nbsp;&nbsp; y &nbsp;&nbsp; ${M("C<sub>E←D</sub> =")} ${MAT([[1, 1, 0], [1, 2, 1], [0, 1, 2]], { small: true })}</div>¿Cuál es ${M("C<sub>B←D</sub>")} (de ${M("D")} hacia ${M("B")})?`,
+        options: [
+          { html: MAT([[-1, -1, 1], [-1, 0, 2], [2, 2, -1]]), correct: true },
+          { html: MAT([[1, 1, -1], [1, 0, -2], [-2, -2, 1]]), correct: false },
+          { html: MAT([[1, 2, 2], [1, 3, 3], [2, 4, 3]]), correct: false },
+          { html: MAT([[-1, -1, 2], [-1, 0, 2], [1, 2, -1]]), correct: false }
+        ],
+        hint: `Usa ${M("C<sub>B←D</sub> = C<sub>E←B</sub><sup>−1</sup> · C<sub>E←D</sub>")}. Como ${M("det(C<sub>E←B</sub>) = −1")}, su inversa tiene entradas enteras.`,
+        explanation: `Calculando la inversa de ${M("C<sub>E←B</sub>")} obtenemos ${M("C<sub>E←B</sub><sup>−1</sup> =")} ${MAT([[0, -1, 1], [-1, 0, 1], [1, 1, -1]], { small: true })}.<div class="q-math-block">${M("C<sub>B←D</sub> =")} ${MAT([[0, -1, 1], [-1, 0, 1], [1, 1, -1]], { small: true })} ${MAT([[1, 1, 0], [1, 2, 1], [0, 1, 2]], { small: true })} ${M("=")} ${MAT([[-1, -1, 1], [-1, 0, 2], [2, 2, -1]], { small: true })}</div>`
+      },
+      {
+        id: "L1-A4", level: 1, difficulty: "avanzado", topic: "cambio_base",
+        type: "mc", cols: 1,
+        source: "Estilo Prueba N° 3 • Cambio de Base en ℝ⁴",
+        prompt: `Considere las bases de ${R(4)}: ${M("B = {(1,1,0,1), (0,1,1,0), (2,0,1,1), (1,0,0,−1)}")} y ${M("D = {(1,0,0,0), (1,1,0,0), (0,1,1,0), (0,0,1,1)}")}. Si ${M("[v]<sub>B</sub> = (1, −1, 2, 0)<sup>T</sup>")}, ¿cuáles son ${M("v")} en base canónica ${M("C<sub>4</sub>")} y ${M("[v]<sub>D</sub>")}?`,
+        options: [
+          { html: `${M("v<sub>C<sub>4</sub></sub> = (5, 0, 1, 3)<sup>T</sup>")} &nbsp; y &nbsp; ${M("[v]<sub>D</sub> = (3, 2, −2, 3)<sup>T</sup>")}`, correct: true },
+          { html: `${M("v<sub>C<sub>4</sub></sub> = (5, 0, 1, 3)<sup>T</sup>")} &nbsp; y &nbsp; ${M("[v]<sub>D</sub> = (5, 0, 1, 3)<sup>T</sup>")}`, correct: false },
+          { html: `${M("v<sub>C<sub>4</sub></sub> = (3, 2, −2, 3)<sup>T</sup>")} &nbsp; y &nbsp; ${M("[v]<sub>D</sub> = (5, 0, 1, 3)<sup>T</sup>")}`, correct: false },
+          { html: `${M("v<sub>C<sub>4</sub></sub> = (5, 2, 1, 3)<sup>T</sup>")} &nbsp; y &nbsp; ${M("[v]<sub>D</sub> = (3, 2, −1, 3)<sup>T</sup>")}`, correct: false }
+        ],
+        hint: `Primero suma ${M("1b<sub>1</sub> − 1b<sub>2</sub> + 2b<sub>3</sub>")} para hallar ${M("v<sub>C<sub>4</sub></sub>")}, y luego resuelve ${M("D·c = v")} desde la última coordenada hacia la primera.`,
+        explanation: `1) ${M("v = 1(1,1,0,1) − 1(0,1,1,0) + 2(2,0,1,1) = (5, 0, 1, 3)")}.<br/>2) Resolviendo ${M("D·c = (5, 0, 1, 3)<sup>T</sup>")} hacia atrás: ${M("c<sub>4</sub> = 3")}, ${M("c<sub>3</sub> + c<sub>4</sub> = 1 ⇒ c<sub>3</sub> = −2")}, ${M("c<sub>2</sub> + c<sub>3</sub> = 0 ⇒ c<sub>2</sub> = 2")}, ${M("c<sub>1</sub> + c<sub>2</sub> = 5 ⇒ c<sub>1</sub> = 3")}.<div class="q-math-block">${M("[v]<sub>D</sub> = (3, 2, −2, 3)<sup>T</sup>")}</div>`
+      },
+
+      /* ================= LEVEL 2: NÚCLEO E IMAGEN (Sec. 7.1–7.2) ================= */
+      /* --- BÁSICO --- */
+      {
+        id: "L2-B1", level: 2, difficulty: "basico", topic: "nucleo_imagen",
+        type: "tf",
+        source: "Grossman • Problemas 7.1",
+        prompt: `<strong>Verdadero o Falso:</strong> La función ${M("T:")} ${R(2)} ${M("→")} ${R(2)} definida por ${M("T(x, y) = (x + 1, y)")} es una transformación lineal.`,
+        answer: false,
+        hint: `Evalúa ${M("T(0, 0)")}. Toda transformación lineal debe enviar el vector cero al vector cero (Teorema 7.2.1).`,
+        explanation: `<strong>Falso.</strong> Toda transformación lineal satisface ${M("T(0) = 0")} (Teorema 7.2.1), pero aquí ${M("T(0, 0) = (1, 0) ≠ (0, 0)")}.`
+      },
+      {
+        id: "L2-B2", level: 2, difficulty: "basico", topic: "nucleo_imagen",
+        type: "mc", cols: 2,
+        source: "Grossman • Teorema 7.2.2",
+        prompt: `Sea ${M("T:")} ${R(2)} ${M("→")} ${R(2)} una transformación lineal tal que ${M("T(1, 0) = (2, −1)")} y ${M("T(0, 1) = (3, 4)")}. ¿Cuánto vale ${M("T(2, −3)")}?`,
+        options: [
+          { html: M("(−5, −14)"), correct: true },
+          { html: M("(13, 10)"), correct: false },
+          { html: M("(−5, 10)"), correct: false },
+          { html: M("(5, −14)"), correct: false }
+        ],
+        hint: `Descompón ${M("(2, −3) = 2(1, 0) − 3(0, 1)")} y aplica linealidad.`,
+        explanation: `Por linealidad (Teorema 7.2.2):<div class="q-math-block">${M("T(2, −3) = 2T(1, 0) − 3T(0, 1) = 2(2, −1) − 3(3, 4) = (4 − 9, −2 − 12) = (−5, −14)")}</div>`
+      },
+      {
+        id: "L2-B3", level: 2, difficulty: "basico", topic: "nucleo_imagen",
+        type: "mc", cols: 1,
+        source: "Grossman • Teorema de la Dimensión (Sec. 7.2)",
+        prompt: `Sea ${M("T:")} ${R(5)} ${M("→")} ${R(3)} una transformación lineal con nulidad ${M("ν(T) = 2")}. ¿Cuál es su rango ${M("ρ(T)")} y qué podemos concluir?`,
+        options: [
+          { html: `${M("ρ(T) = 3")}, por lo que ${M("T")} es sobreyectiva (${M("Im(T) =")} ${R(3)})`, correct: true },
+          { html: `${M("ρ(T) = 3")}, por lo que ${M("T")} es inyectiva`, correct: false },
+          { html: `${M("ρ(T) = 1")}, por lo que ${M("Im(T)")} es una recta en ${R(3)}`, correct: false },
+          { html: `${M("ρ(T) = 2")}, pues ${M("ν(T) = ρ(T)")}`, correct: false }
+        ],
+        hint: `Aplica ${M("ν(T) + ρ(T) = dim(")}${R(5)}${M(") = 5")} y compara ${M("ρ(T)")} con la dimensión del codominio ${R(3)}.`,
+        explanation: `Por el <strong>Teorema de la Dimensión</strong>: ${M("ν(T) + ρ(T) = dim(")}${R(5)}${M(") = 5 ⇒ ρ(T) = 3 = dim(")}${R(3)}${M(")")}. Como ${M("Im(T) ⊆")} ${R(3)} tiene dimensión 3, resulta ${M("Im(T) =")} ${R(3)} (<strong>sobreyectiva</strong>).`
+      },
+      {
+        id: "L2-B4", level: 2, difficulty: "basico", topic: "nucleo_imagen",
+        type: "mc", cols: 2,
+        source: "Grossman • Problemas 7.2",
+        prompt: `Sea ${M("T:")} ${R(3)} ${M("→")} ${R(2)} dada por ${M("T(x, y, z) = (x − 2y, y + 3z)")}. ¿Cuál es una base para el núcleo ${M("Nu(T)")}?`,
+        options: [
+          { html: M("{(−6, −3, 1)}"), correct: true },
+          { html: M("{(6, −3, 1)}"), correct: false },
+          { html: M("{(2, 1, −3)}"), correct: false },
+          { html: M("{(1, −2, 0), (0, 1, 3)}"), correct: false }
+        ],
+        hint: `Resuelve ${M("x − 2y = 0")} y ${M("y + 3z = 0")} expresando ${M("x")} e ${M("y")} en términos de ${M("z = t")}.`,
+        explanation: `De ${M("y + 3z = 0")} resulta ${M("y = −3z")}; de ${M("x − 2y = 0")} resulta ${M("x = 2y = −6z")}. Con ${M("z = t")}:<div class="q-math-block">${M("(x, y, z) = t(−6, −3, 1)")} ${ROWOP("Base de Nu(T)")} ${M("{(−6, −3, 1)}")}</div>`
+      },
+
+      /* --- INTERMEDIO --- */
+      {
+        id: "L2-I1", level: 2, difficulty: "intermedio", topic: "nucleo_imagen",
+        type: "tf",
+        source: "Grossman • Autoevaluación 7.2 II",
+        prompt: `<strong>Verdadero o Falso:</strong> Si ${M("T: V → W")} es lineal y ${M("T(v<sub>1</sub>) = T(v<sub>2</sub>)")}, entonces necesariamente ${M("v<sub>1</sub> − v<sub>2</sub> ∈ Nu(T)")}.`,
+        answer: true,
+        hint: `Aplica linealidad a la diferencia: ${M("T(v<sub>1</sub> − v<sub>2</sub>) = T(v<sub>1</sub>) − T(v<sub>2</sub>)")}.`,
+        explanation: `<strong>Verdadero.</strong> Por linealidad ${M("T(v<sub>1</sub> − v<sub>2</sub>) = T(v<sub>1</sub>) − T(v<sub>2</sub>) = 0")}, luego ${M("v<sub>1</sub> − v<sub>2</sub> ∈ Nu(T)")} (Def. 7.2.1).`
+      },
+      {
+        id: "L2-I2", level: 2, difficulty: "intermedio", topic: "nucleo_imagen",
+        type: "mc", cols: 1,
+        source: "Grossman • Problemas 7.2 #6",
+        prompt: `Sea ${M("T:")} ${R(4)} ${M("→")} ${R(2)} definida por ${M("T(x, y, z, w) = (x + z, y + w)")}. ¿Cuáles son ${M("ρ(T)")}, ${M("ν(T)")} y una base de ${M("Nu(T)")}?`,
+        options: [
+          { html: `${M("ρ(T) = 2")}, ${M("ν(T) = 2")}; base de ${M("Nu(T) = {(−1, 0, 1, 0), (0, −1, 0, 1)}")}`, correct: true },
+          { html: `${M("ρ(T) = 2")}, ${M("ν(T) = 2")}; base de ${M("Nu(T) = {(1, 0, 1, 0), (0, 1, 0, 1)}")}`, correct: false },
+          { html: `${M("ρ(T) = 1")}, ${M("ν(T) = 3")}; base de ${M("Nu(T) = {(−1, 0, 1, 0)}")}`, correct: false },
+          { html: `${M("ρ(T) = 2")}, ${M("ν(T) = 0")}; ${M("Nu(T) = {0}")}`, correct: false }
+        ],
+        hint: `Despeja ${M("x = −z")} e ${M("y = −w")} y separa los parámetros libres ${M("z")} y ${M("w")}.`,
+        explanation: `De ${M("x + z = 0")} e ${M("y + w = 0")} obtenemos:<div class="q-math-block">${M("(x, y, z, w) = z(−1, 0, 1, 0) + w(0, −1, 0, 1)")}</div>Estos dos vectores son l.i. (${M("ν(T) = 2")}) y por Rango–Nulidad ${M("ρ(T) = 4 − 2 = 2")}.`
+      },
+      {
+        id: "L2-I3", level: 2, difficulty: "intermedio", topic: "nucleo_imagen",
+        type: "mc", cols: 1,
+        source: "Grossman • Ejemplo 7.3.7",
+        prompt: `Sea ${M("T: P<sub>3</sub> → P<sub>2</sub>")} definida por ${M("T(a<sub>0</sub> + a<sub>1</sub>x + a<sub>2</sub>x<sup>2</sup> + a<sub>3</sub>x<sup>3</sup>) = a<sub>1</sub> + a<sub>2</sub>x<sup>2</sup>")}. ¿Cuál es una base de ${M("Nu(T)")} y cuál es ${M("Im(T)")}?`,
+        options: [
+          { html: `Base de ${M("Nu(T) = {1, x<sup>3</sup>}")}, ${M("Im(T) = gen{1, x<sup>2</sup>}")}`, correct: true },
+          { html: `Base de ${M("Nu(T) = {x, x<sup>2</sup>}")}, ${M("Im(T) = gen{1, x<sup>3</sup>}")}`, correct: false },
+          { html: `Base de ${M("Nu(T) = {1, x, x<sup>3</sup>}")}, ${M("Im(T) = gen{x<sup>2</sup>}")}`, correct: false },
+          { html: `Base de ${M("Nu(T) = {x<sup>3</sup>}")}, ${M("Im(T) = P<sub>2</sub>")}`, correct: false }
+        ],
+        hint: `Al igualar ${M("a<sub>1</sub> + a<sub>2</sub>x<sup>2</sup> = 0")}, observa cuáles coeficientes deben anularse y cuáles quedan libres.`,
+        explanation: `${M("T(p) = 0 ⇔ a<sub>1</sub> = a<sub>2</sub> = 0")}, dejando ${M("p(x) = a<sub>0</sub>(1) + a<sub>3</sub>(x<sup>3</sup>)")} ⇒ base de ${M("Nu(T) = {1, x<sup>3</sup>}")}. Además, toda salida es ${M("a<sub>1</sub>·1 + a<sub>2</sub>·x<sup>2</sup>")}, luego ${M("Im(T) = gen{1, x<sup>2</sup>}")}.`
+      },
+      {
+        id: "L2-I4", level: 2, difficulty: "intermedio", topic: "nucleo_imagen",
+        type: "mc", cols: 2,
+        source: "Grossman • Problemas 7.2 #7",
+        prompt: `Sea ${M("T: M<sub>22</sub> → M<sub>22</sub>")} definida por ${M("T(A) = BA")}, donde ${M("B =")} ${MAT([[1, 0], [3, 1]], { small: true })}. ¿Cuáles son ${M("ν(T)")} y ${M("ρ(T)")}?`,
+        options: [
+          { html: `${M("ν(T) = 0")}, ${M("ρ(T) = 4")}`, correct: true },
+          { html: `${M("ν(T) = 1")}, ${M("ρ(T) = 3")}`, correct: false },
+          { html: `${M("ν(T) = 2")}, ${M("ρ(T) = 2")}`, correct: false },
+          { html: `${M("ν(T) = 0")}, ${M("ρ(T) = 2")}`, correct: false }
+        ],
+        hint: `Calcula ${M("det(B)")} y recuerda que ${M("dim(M<sub>22</sub>) = 4")}.`,
+        explanation: `Como ${M("det(B) = 1 ≠ 0")}, ${M("B")} es invertible. Así ${M("BA = 0 ⇒ A = B<sup>−1</sup>0 = 0")}, luego ${M("ν(T) = 0")} y por el Teorema de la Dimensión ${M("ρ(T) = dim(M<sub>22</sub>) − 0 = 4")}.`
+      },
+
+      /* --- AVANZADO --- */
+      {
+        id: "L2-A1", level: 2, difficulty: "avanzado", topic: "nucleo_imagen",
+        type: "mc", cols: 1,
+        source: "Grossman • Problemas 7.2 #23",
+        prompt: `Sea ${M("T: M<sub>22</sub> → M<sub>22</sub>")} definida por ${M("T(A) = A − A<sup>T</sup>")}. ¿Cuáles son las dimensiones de ${M("Nu(T)")} (matrices simétricas) e ${M("Im(T)")} (matrices antisimétricas)?`,
+        options: [
+          { html: `${M("dim(Nu(T)) = 3")} y ${M("dim(Im(T)) = 1")}`, correct: true },
+          { html: `${M("dim(Nu(T)) = 2")} y ${M("dim(Im(T)) = 2")}`, correct: false },
+          { html: `${M("dim(Nu(T)) = 1")} y ${M("dim(Im(T)) = 3")}`, correct: false },
+          { html: `${M("dim(Nu(T)) = 4")} y ${M("dim(Im(T)) = 0")}`, correct: false }
+        ],
+        hint: `Cuenta las entradas independientes de una matriz simétrica ${M("2 × 2")} (${M("A = A<sup>T</sup>")}) y de una antisimétrica (${M("A = −A<sup>T</sup>")}).`,
+        explanation: `${M("A = A<sup>T</sup>")} tiene 3 entradas libres (diagonal + una fuera de diagonal) ⇒ ${M("ν(T) = 3")}. ${M("A = −A<sup>T</sup>")} en ${M("2 × 2")} tiene diagonal nula y ${M("b = −c")} (1 entrada libre) ⇒ ${M("ρ(T) = 1")}. Comprobación: ${M("3 + 1 = 4 = dim(M<sub>22</sub>)")}.`
+      },
+      {
+        id: "L2-A2", level: 2, difficulty: "avanzado", topic: "nucleo_imagen",
+        type: "mc", cols: 1,
+        source: "Grossman • Problemas 7.2 en ℝ⁴",
+        prompt: `Sea ${M("T:")} ${R(4)} ${M("→")} ${R(3)} definida por ${M("T(x, y, z, w) = (x + y − z,\; 2x + 2y − 2z + w,\; y − z + w)")}. ¿Cuál es la nulidad y una base de ${M("Nu(T)")}?`,
+        options: [
+          { html: `${M("ν(T) = 1")} y base de ${M("Nu(T) = {(0, 1, 1, 0)}")}`, correct: true },
+          { html: `${M("ν(T) = 1")} y base de ${M("Nu(T) = {(1, −1, 0, 0)}")}`, correct: false },
+          { html: `${M("ν(T) = 2")} y base de ${M("Nu(T) = {(0, 1, 1, 0), (1, 0, 1, 0)}")}`, correct: false },
+          { html: `${M("ν(T) = 0")} y ${M("Nu(T) = {0}")}`, correct: false }
+        ],
+        hint: `En la matriz del sistema homogéneo aplica ${M("F<sub>2</sub> − 2F<sub>1</sub>")} para obtener ${M("w = 0")} al instante.`,
+        explanation: `Escalonando: ${M("F<sub>2</sub> − 2F<sub>1</sub>")} da ${M("w = 0")}; luego ${M("F<sub>3</sub>")} da ${M("y = z")}; y ${M("F<sub>1</sub>")} da ${M("x = 0")}. Así:<div class="q-math-block">${M("(x, y, z, w) = z(0, 1, 1, 0)")} ${ROWOP("Base")} ${M("{(0, 1, 1, 0)}")}, &nbsp; ${M("ν(T) = 1")}</div>`
+      },
+      {
+        id: "L2-A3", level: 2, difficulty: "avanzado", topic: "nucleo_imagen",
+        type: "mc", cols: 2,
+        source: "Estilo Prueba N° 3 • Imagen y Preimagen en ℝ⁴",
+        prompt: `Sea ${M("f:")} ${R(4)} ${M("→")} ${R(4)} con matriz estándar:<div class="q-math-block">${M("M(f) =")} ${MAT([[1, 2, 0, 1], [2, 4, 0, 2], [0, 1, 1, -1], [1, 3, 1, 0]], { small: true })}</div>¿Para qué valor de ${M("α ∈")} ${R()} pertenece el vector ${M("v = (1, 2, α, 4)")} a ${M("Im(f)")}?`,
+        options: [
+          { html: M("α = 3"), correct: true },
+          { html: M("α = 1"), correct: false },
+          { html: M("α = −3"), correct: false },
+          { html: M("α = 2"), correct: false }
+        ],
+        hint: `Encuentra las ecuaciones implícitas que cumplen las columnas de ${M("M(f)")} observando las filas ${M("F<sub>2</sub> = 2F<sub>1</sub>")} y ${M("F<sub>4</sub> = F<sub>1</sub> + F<sub>3</sub>")}.`,
+        explanation: `Las columnas independientes son ${M("c<sub>1</sub> = (1, 2, 0, 1)<sup>T</sup>")} y ${M("c<sub>2</sub> = (2, 4, 1, 3)<sup>T</sup>")}. Todo vector ${M("(x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>, x<sub>4</sub>) ∈ Im(f)")} cumple:<div class="q-math-block">${M("x<sub>2</sub> = 2x<sub>1</sub>")} &nbsp;&nbsp; y &nbsp;&nbsp; ${M("x<sub>4</sub> = x<sub>1</sub> + x<sub>3</sub>")}</div>Para ${M("v = (1, 2, α, 4)")}: ${M("2 = 2(1)")} ✓ y ${M("4 = 1 + α ⇒ α = 3")}.`
+      },
+      {
+        id: "L2-A4", level: 2, difficulty: "avanzado", topic: "nucleo_imagen",
+        type: "mc", cols: 1,
+        source: "Estilo Prueba N° 3 • Subespacio en ℝ⁵",
+        prompt: `Sea ${M("S = {(x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>, x<sub>4</sub>, x<sub>5</sub>) ∈")} ${R(5)} ${M(": x<sub>1</sub> − x<sub>2</sub> + x<sub>3</sub> − 2x<sub>5</sub> = 0}")}. Si ${M("f:")} ${R(4)} ${M("→")} ${R(5)} es lineal tal que ${M("Im(f) = S")}, ¿qué se cumple necesariamente sobre ${M("ker(f)")} y las propiedades de ${M("f")}?`,
+        options: [
+          { html: `${M("dim(ker(f)) = 0")}; ${M("f")} es inyectiva pero <strong>NO</strong> sobreyectiva`, correct: true },
+          { html: `${M("dim(ker(f)) = 1")}; ${M("f")} no es inyectiva ni sobreyectiva`, correct: false },
+          { html: `${M("dim(ker(f)) = 0")}; ${M("f")} es un isomorfismo`, correct: false },
+          { html: `${M("dim(ker(f)) = 1")}; ${M("f")} es sobreyectiva pero no inyectiva`, correct: false }
+        ],
+        hint: `Determina ${M("dim(S)")} en ${R(5)} y aplica el Teorema de la Dimensión al dominio ${R(4)}.`,
+        explanation: `${M("S")} está definido por 1 ecuación lineal no nula en ${R(5)}, luego ${M("dim(S) = 5 − 1 = 4")}. Como ${M("Im(f) = S")}, ${M("ρ(f) = 4")}. Por Rango–Nulidad:<div class="q-math-block">${M("dim(ker(f)) = 4 − 4 = 0")} (inyectiva), &nbsp; pero ${M("dim(Im(f)) = 4 < 5")} (no sobreyectiva)</div>`
+      },
+
+      /* ================= LEVEL 3: MATRIZ A_T EN OTRAS BASES (Sec. 7.3) ================= */
+      /* --- BÁSICO --- */
+      {
+        id: "L3-B1", level: 3, difficulty: "basico", topic: "matriz_at",
+        type: "matrix", size: 2, lhs: M("A<sub>T</sub> ="),
+        source: "Grossman • Problemas 7.3 #2",
+        prompt: `Sea ${M("T:")} ${R(2)} ${M("→")} ${R(2)} definida por ${M("T(x, y) = (3x − 2y, −x + 4y)")}. Construye su matriz estándar ${M("A<sub>T</sub>")}.`,
+        answer: [[3, -2], [-1, 4]],
+        hint: `Evalúa ${M("T(1, 0)")} y ${M("T(0, 1)")} y colócalos como columnas 1 y 2.`,
+        explanation: `${M("T(1, 0) = (3, −1)<sup>T</sup>")} y ${M("T(0, 1) = (−2, 4)<sup>T</sup>")} forman las columnas de ${M("A<sub>T</sub>")}:<div class="q-math-block">${M("A<sub>T</sub> =")} ${MAT([[3, -2], [-1, 4]], { small: true })}</div>`
+      },
+      {
+        id: "L3-B2", level: 3, difficulty: "basico", topic: "matriz_at",
+        type: "matrix", size: 3, lhs: M("A<sub>T</sub> ="),
+        source: "Grossman • Autoevaluación 7.3 I",
+        prompt: `Sea ${M("T:")} ${R(3)} ${M("→")} ${R(3)} definida por ${M("T(x, y, z) = (z, −x, y)")}. Construye su matriz estándar ${M("A<sub>T</sub>")}.`,
+        answer: [[0, 0, 1], [-1, 0, 0], [0, 1, 0]],
+        hint: `Evalúa ${M("T(e<sub>1</sub>)")}, ${M("T(e<sub>2</sub>)")} y ${M("T(e<sub>3</sub>)")} y escríbelos como columnas.`,
+        explanation: `${M("T(e<sub>1</sub>) = (0, −1, 0)<sup>T</sup>")}, ${M("T(e<sub>2</sub>) = (0, 0, 1)<sup>T</sup>")} y ${M("T(e<sub>3</sub>) = (1, 0, 0)<sup>T</sup>")}:<div class="q-math-block">${M("A<sub>T</sub> =")} ${MAT([[0, 0, 1], [-1, 0, 0], [0, 1, 0]], { small: true })}</div>`
+      },
+      {
+        id: "L3-B3", level: 3, difficulty: "basico", topic: "matriz_at",
+        type: "mc", cols: 2,
+        source: "Grossman • Sec. 7.3 (Operador derivada)",
+        prompt: `Sea ${M("D: P<sub>2</sub> → P<sub>1</sub>")} el operador derivada ${M("D(a<sub>0</sub> + a<sub>1</sub>x + a<sub>2</sub>x<sup>2</sup>) = a<sub>1</sub> + 2a<sub>2</sub>x")}. ¿Cuál es su matriz estándar ${M("A<sub>D</sub>")} respecto a ${M("{1, x, x<sup>2</sup>}")} y ${M("{1, x}")}?`,
+        options: [
+          { html: MAT([[0, 1, 0], [0, 0, 2]]), correct: true },
+          { html: MAT([[1, 0, 0], [0, 2, 0]]), correct: false },
+          { html: MAT([[0, 1, 0], [0, 0, 1]]), correct: false },
+          { html: MAT([[0, 0], [1, 0], [0, 2]]), correct: false }
+        ],
+        hint: `Calcula ${M("D(1)")}, ${M("D(x)")} y ${M("D(x<sup>2</sup>)")} en coordenadas de ${M("{1, x}")}. La matriz es ${M("2 × 3")}.`,
+        explanation: `• ${M("D(1) = 0 = (0, 0)<sup>T</sup>")}<br/>• ${M("D(x) = 1 = (1, 0)<sup>T</sup>")}<br/>• ${M("D(x<sup>2</sup>) = 2x = (0, 2)<sup>T</sup>")}<div class="q-math-block">${M("A<sub>D</sub> =")} ${MAT([[0, 1, 0], [0, 0, 2]], { small: true })}</div>`
+      },
+      {
+        id: "L3-B4", level: 3, difficulty: "basico", topic: "matriz_at",
+        type: "tf",
+        source: "Grossman • Teorema 7.3.3",
+        prompt: `<strong>Verdadero o Falso:</strong> Si ${M("B<sub>1</sub> = {v<sub>1</sub>, …, v<sub>n</sub>}")} y ${M("B<sub>2</sub>")} son bases de ${M("V")} y ${M("W")}, la ${M("j")}-ésima columna de ${M("A<sub>T</sub>")} (de ${M("B<sub>1</sub>")} a ${M("B<sub>2</sub>")}) es exactamente el vector de coordenadas ${M("(T(v<sub>j</sub>))<sub>B<sub>2</sub></sub>")}.`,
+        answer: true,
+        hint: `Recuerda que ${M("(v<sub>j</sub>)<sub>B<sub>1</sub></sub> = e<sub>j</sub>")} y verifica qué devuelve ${M("A<sub>T</sub> e<sub>j</sub>")}.`,
+        explanation: `<strong>Verdadero.</strong> Es la construcción fundamental del <strong>Teorema 7.3.3</strong> para que se cumpla ${M("(Tx)<sub>B<sub>2</sub></sub> = A<sub>T</sub>(x)<sub>B<sub>1</sub></sub>")}.`
+      },
+
+      /* --- INTERMEDIO --- */
+      {
+        id: "L3-I1", level: 3, difficulty: "intermedio", topic: "matriz_at",
+        type: "diagram", diagramKind: "fig75", lhs: M("A<sub>T</sub> ="),
+        source: "Grossman • Teorema 7.3.5 / Fig. 7.5",
+        prompt: `Sea ${M("T:")} ${R("n")} ${M("→")} ${R("m")} con matriz estándar ${M("C")}, ${M("A<sub>1</sub>")} transición ${M("B<sub>1</sub> → S<sub>n</sub>")} y ${M("A<sub>2</sub>")} transición ${M("B<sub>2</sub> → S<sub>m</sub>")}. Ordena los 3 bloques de <strong>izquierda a derecha</strong> para armar ${M("A<sub>T</sub>")}:`,
+        tiles: [
+          { id: "A2inv", label: `A<sub>2</sub><sup>−1</sup>`, arrowId: "arr-sm-b2" },
+          { id: "C", label: `C`, arrowId: "arr-sn-sm" },
+          { id: "A1", label: `A<sub>1</sub>`, arrowId: "arr-b1-sn" },
+          { id: "A1inv", label: `A<sub>1</sub><sup>−1</sup>`, arrowId: null },
+          { id: "A2", label: `A<sub>2</sub>`, arrowId: null }
+        ],
+        correctSeq: ["A2inv", "C", "A1"],
+        hint: `Sigue el diagrama (Figura 7.5) de <strong>derecha a izquierda</strong>: ${M("B<sub>1</sub> —(A<sub>1</sub>)→ S<sub>n</sub> —(C)→ S<sub>m</sub> —(A<sub>2</sub><sup>−1</sup>)→ B<sub>2</sub>")}.`,
+        explanation: `Primero ${M("A<sub>1</sub>")} pasa de ${M("B<sub>1</sub>")} a ${M("S<sub>n</sub>")}, luego ${M("C")} aplica ${M("T")} en bases estándar, y finalmente ${M("A<sub>2</sub><sup>−1</sup>")} traduce de ${M("S<sub>m</sub>")} a ${M("B<sub>2</sub>")}:<div class="q-math-block">${M("A<sub>T</sub> = A<sub>2</sub><sup>−1</sup> · C · A<sub>1</sub>")} &nbsp; (Teorema 7.3.5)</div>`
+      },
+      {
+        id: "L3-I2", level: 3, difficulty: "intermedio", topic: "matriz_at",
+        type: "matrix", size: 2, lhs: M("A<sub>T</sub> ="),
+        source: "Grossman • Ejemplo 7.3.9 — Diagonalización",
+        prompt: `Sea ${M("T(x, y) = (12x + 10y, −15x − 13y)")} y ${M("B = {(1, −1), (2, −3)}")}. Construye ${M("A<sub>T</sub>")} respecto a ${M("B<sub>1</sub> = B<sub>2</sub> = B")}.`,
+        answer: [[2, 0], [0, -3]],
+        hint: `Evalúa ${M("T(1, −1)")} y ${M("T(2, −3)")}: cada imagen es un múltiplo escalar del propio vector de ${M("B")}.`,
+        explanation: `• ${M("T(1, −1) = (2, −2) = 2(1, −1)")} ⇒ col 1 = ${VEC([2, 0])}<br/>• ${M("T(2, −3) = (−6, 9) = −3(2, −3)")} ⇒ col 2 = ${VEC([0, -3])}<div class="q-math-block">${M("A<sub>T</sub> =")} ${MAT([[2, 0], [0, -3]], { small: true })}</div>`
+      },
+      {
+        id: "L3-I3", level: 3, difficulty: "intermedio", topic: "matriz_at",
+        type: "mc", cols: 2,
+        source: "Grossman • Ejemplo 7.3.8",
+        prompt: `Sea ${M("T(x, y) = (x + y, x − y)")} con ${M("B<sub>1</sub> = B<sub>2</sub> = {(1, −1), (−3, 2)}")}. ¿Cuál es ${M("A<sub>T</sub>")}?`,
+        options: [
+          { html: MAT([[-6, 17], [-2, 6]]), correct: true },
+          { html: MAT([[1, 1], [1, -1]]), correct: false },
+          { html: MAT([[6, -17], [2, -6]]), correct: false },
+          { html: MAT([[-2, 6], [-6, 17]]), correct: false }
+        ],
+        hint: `Expresa ${M("T(1, −1) = (0, 2)")} y ${M("T(−3, 2) = (−1, −5)")} en coordenadas de ${M("B")}, o aplica ${M("A<sup>−1</sup>CA")}.`,
+        explanation: `• ${M("T(1, −1) = (0, 2) = −6(1, −1) − 2(−3, 2)")} ⇒ col 1 = ${VEC([-6, -2])}<br/>• ${M("T(−3, 2) = (−1, −5) = 17(1, −1) + 6(−3, 2)")} ⇒ col 2 = ${VEC([17, 6])}<div class="q-math-block">${M("A<sub>T</sub> =")} ${MAT([[-6, 17], [-2, 6]], { small: true })}</div>`
+      },
+      {
+        id: "L3-I4", level: 3, difficulty: "intermedio", topic: "matriz_at",
+        type: "matrix", size: 2, lhs: M("A<sub>T</sub> ="),
+        source: "Grossman • Teorema 7.3.5 con B₁ ≠ B₂",
+        prompt: `Sea ${M("T(x, y) = (2x − y, x + y)")}, con ${M("B<sub>1</sub> = {(1, 1), (1, −1)}")} y ${M("B<sub>2</sub> = {(1, 0), (1, 1)}")}. Construye ${M("A<sub>T</sub>")} (de ${M("B<sub>1</sub>")} a ${M("B<sub>2</sub>")}).`,
+        answer: [[-1, 3], [2, 0]],
+        hint: `Calcula ${M("T(1, 1)")} y ${M("T(1, −1)")}, y escribe cada resultado como ${M("c<sub>1</sub>(1, 0) + c<sub>2</sub>(1, 1)")}.`,
+        explanation: `• ${M("T(1, 1) = (1, 2) = −1(1, 0) + 2(1, 1)")} ⇒ col 1 = ${VEC([-1, 2])}<br/>• ${M("T(1, −1) = (3, 0) = 3(1, 0) + 0(1, 1)")} ⇒ col 2 = ${VEC([3, 0])}<div class="q-math-block">${M("A<sub>T</sub> =")} ${MAT([[-1, 3], [2, 0]], { small: true })}</div>`
+      },
+
+      /* --- AVANZADO --- */
+      {
+        id: "L3-A1", level: 3, difficulty: "avanzado", topic: "matriz_at",
+        type: "matrix", size: 3, lhs: M("A<sub>T</sub> ="),
+        source: "Grossman • Problemas 7.3 en P₂",
+        prompt: `Sea ${M("T: P<sub>2</sub> → P<sub>2</sub>")} definida por ${M("T(p(x)) = p(x + 1)")}. Construye la matriz ${M("A<sub>T</sub>")} en la base estándar ${M("{1, x, x<sup>2</sup>}")}.`,
+        answer: [[1, 1, 1], [0, 1, 2], [0, 0, 1]],
+        hint: `Evalúa ${M("T(1) = 1")}, ${M("T(x) = x + 1")} y ${M("T(x<sup>2</sup>) = (x + 1)<sup>2</sup> = 1 + 2x + x<sup>2</sup>")}.`,
+        explanation: `• ${M("T(1) = 1 = (1, 0, 0)<sup>T</sup>")}<br/>• ${M("T(x) = 1 + x = (1, 1, 0)<sup>T</sup>")}<br/>• ${M("T(x<sup>2</sup>) = 1 + 2x + x<sup>2</sup> = (1, 2, 1)<sup>T</sup>")}<div class="q-math-block">${M("A<sub>T</sub> =")} ${MAT([[1, 1, 1], [0, 1, 2], [0, 0, 1]], { small: true })}</div>`
+      },
+      {
+        id: "L3-A2", level: 3, difficulty: "avanzado", topic: "matriz_at",
+        type: "mc", cols: 2,
+        source: "Estilo Prueba N° 3 • Cambio de Base de un Operador",
+        prompt: `En ${R(3)}, si ${M("M(T)<sub>BB</sub> =")} ${MAT([[2, 1, 0], [0, 1, 1], [0, 0, 3]], { small: true })} y la matriz de transición de ${M("D")} a ${M("B")} es ${M("C<sub>BD</sub> =")} ${MAT([[1, 0, 1], [0, 1, 1], [0, 0, 1]], { small: true })}, ¿cuál es ${M("M(T)<sub>DD</sub>")}?`,
+        options: [
+          { html: MAT([[2, 1, 0], [0, 1, -1], [0, 0, 3]]), correct: true },
+          { html: MAT([[2, 1, 1], [0, 1, 2], [0, 0, 3]]), correct: false },
+          { html: MAT([[2, 1, 2], [0, 1, 3], [0, 0, 3]]), correct: false },
+          { html: MAT([[2, 0, 0], [0, 1, 0], [0, 0, 3]]), correct: false }
+        ],
+        hint: `Usa ${M("M(T)<sub>DD</sub> = C<sub>BD</sub><sup>−1</sup> M(T)<sub>BB</sub> C<sub>BD</sub>")}. La inversa de ${M("C<sub>BD</sub>")} es ${MAT([[1, 0, -1], [0, 1, -1], [0, 0, 1]], { small: true })}.`,
+        explanation: `Calculamos ${M("M(T)<sub>BB</sub> C<sub>BD</sub> =")} ${MAT([[2, 1, 3], [0, 1, 2], [0, 0, 3]], { small: true })}. Luego multiplicando por ${M("C<sub>BD</sub><sup>−1</sup> =")} ${MAT([[1, 0, -1], [0, 1, -1], [0, 0, 1]], { small: true })}:<div class="q-math-block">${M("M(T)<sub>DD</sub> =")} ${MAT([[2, 1, 0], [0, 1, -1], [0, 0, 3]], { small: true })}</div>`
+      },
+      {
+        id: "L3-A3", level: 3, difficulty: "avanzado", topic: "matriz_at",
+        type: "mc", cols: 2,
+        source: "Estilo Prueba N° 3 • Núcleo en Base Canónica desde M(h)ʙᴅ",
+        prompt: `Sea ${M("h:")} ${R(4)} ${M("→")} ${R(4)} con:<div class="q-math-block">${M("M(h)<sub>BD</sub> =")} ${MAT([[1, -1, 0, 0], [0, 0, 1, -2], [1, -1, 1, -2], [0, 0, 0, 1]], { small: true })}</div>y base de partida ${M("B = {(1,1,0,0), (0,1,1,0), (0,0,1,1), (1,0,0,1)}")}. ¿Cuál vector genera a ${M("Nu(h)")} en la base canónica ${M("C<sub>4</sub>")}?`,
+        options: [
+          { html: M("(1, 2, 1, 0)"), correct: true },
+          { html: M("(1, 1, 0, 0)"), correct: false },
+          { html: M("(1, 0, 1, 0)"), correct: false },
+          { html: M("(2, 1, 1, 0)"), correct: false }
+        ],
+        hint: `Resuelve ${M("M(h)<sub>BD</sub> c = 0")} para obtener ${M("[v]<sub>B</sub>")}, y <strong>traduce</strong> ese vector a la base canónica usando los vectores de ${M("B")}.`,
+        explanation: `De ${M("M(h)<sub>BD</sub> c = 0")} resulta ${M("c<sub>4</sub> = 0")}, ${M("c<sub>3</sub> = 0")} y ${M("c<sub>1</sub> = c<sub>2</sub>")}, luego ${M("[v]<sub>B</sub> = (1, 1, 0, 0)<sup>T</sup>")}. Al pasar a base canónica:<div class="q-math-block">${M("v = 1(1, 1, 0, 0) + 1(0, 1, 1, 0) = (1, 2, 1, 0)")}</div>`
+      },
+      {
+        id: "L3-A4", level: 3, difficulty: "avanzado", topic: "matriz_at",
+        type: "mc", cols: 2,
+        source: "Estilo Prueba N° 3 • Recuperar Matriz Estándar",
+        prompt: `Si la matriz de ${M("T:")} ${R(2)} ${M("→")} ${R(2)} respecto a ${M("B = {(1, 1), (0, 1)}")} y ${M("D = {(1, 0), (1, 1)}")} es ${M("M(T)<sub>BD</sub> =")} ${MAT([[1, 2], [0, 3]], { small: true })}, ¿cuál es su matriz estándar ${M("M(T)<sub>EE</sub>")}?`,
+        options: [
+          { html: MAT([[-4, 5], [-3, 3]]), correct: true },
+          { html: MAT([[1, 2], [0, 3]]), correct: false },
+          { html: MAT([[4, -5], [3, -3]]), correct: false },
+          { html: MAT([[1, 5], [0, 3]]), correct: false }
+        ],
+        hint: `Despeja ${M("C")} del Teorema 7.3.5 (${M("M<sub>BD</sub> = A<sub>2</sub><sup>−1</sup> C A<sub>1</sub>")}): ${M("C = A<sub>2</sub> M<sub>BD</sub> A<sub>1</sub><sup>−1</sup>")}.`,
+        explanation: `Con ${M("A<sub>2</sub> =")} ${MAT([[1, 1], [0, 1]], { small: true })} y ${M("A<sub>1</sub><sup>−1</sup> =")} ${MAT([[1, 0], [-1, 1]], { small: true })}:<div class="q-math-block">${M("C =")} ${MAT([[1, 1], [0, 1]], { small: true })} ${MAT([[1, 2], [0, 3]], { small: true })} ${MAT([[1, 0], [-1, 1]], { small: true })} ${M("=")} ${MAT([[1, 5], [0, 3]], { small: true })} ${MAT([[1, 0], [-1, 1]], { small: true })} ${M("=")} ${MAT([[-4, 5], [-3, 3]], { small: true })}</div>`
+      },
+
+      /* ================= LEVEL 4: ISOMORFISMOS E ISOMETRÍAS (Sec. 7.4–7.5) ================= */
+      /* --- BÁSICO --- */
+      {
+        id: "L4-B1", level: 4, difficulty: "basico", topic: "iso",
+        type: "tf",
+        source: "Grossman • Teorema 7.4.3",
+        prompt: `<strong>Verdadero o Falso:</strong> Puede existir un isomorfismo lineal ${M("T:")} ${R(3)} ${M("→")} ${R(4)}.`,
+        answer: false,
+        hint: `Aplica el Teorema 7.4.3 comparando ${M("dim(")}${R(3)}${M(")")} y ${M("dim(")}${R(4)}${M(")")}.`,
+        explanation: `<strong>Falso.</strong> Dos espacios vectoriales reales de dimensión finita son isomorfos si y solo si tienen la misma dimensión (${M("3 ≠ 4")}).`
+      },
+      {
+        id: "L4-B2", level: 4, difficulty: "basico", topic: "iso",
+        type: "mc", cols: 2,
+        source: "Grossman • Sec. 7.4 (Espacios isomorfos)",
+        prompt: `¿A cuál de los siguientes espacios es isomorfo ${M("P<sub>3</sub>")} (polinomios reales de grado ${M("≤ 3")})?`,
+        options: [
+          { html: R(4), correct: true },
+          { html: R(3), correct: false },
+          { html: M("M<sub>23</sub>"), correct: false },
+          { html: M("P<sub>2</sub>"), correct: false }
+        ],
+        hint: `Cuenta los elementos de la base estándar ${M("{1, x, x<sup>2</sup>, x<sup>3</sup>}")} de ${M("P<sub>3</sub>")}.`,
+        explanation: `La base estándar de ${M("P<sub>3</sub>")} es ${M("{1, x, x<sup>2</sup>, x<sup>3</sup>}")}, luego ${M("dim(P<sub>3</sub>) = 4 = dim(")}${R(4)}${M(")")}. Por el Teorema 7.4.3, ${M("P<sub>3</sub> ≅")} ${R(4)}.`
+      },
+      {
+        id: "L4-B3", level: 4, difficulty: "basico", topic: "iso",
+        type: "mc", cols: 2,
+        source: "Grossman • Sec. 7.5 (Isometrías / Matrices ortogonales)",
+        prompt: `¿Cuál de las siguientes matrices representa una <strong>isometría lineal</strong> (matriz ortogonal) en ${R(2)}?`,
+        options: [
+          { html: MAT([[3, -4], [4, 3]], { prefix: F(1, 5) }), correct: true },
+          { html: MAT([[1, 2], [0, 1]]), correct: false },
+          { html: MAT([[2, 0], [0, 2]]), correct: false },
+          { html: MAT([[1, 1], [1, 1]]), correct: false }
+        ],
+        hint: `Una matriz ${M("Q")} es ortogonal ssi ${M("Q<sup>T</sup>Q = I")} (columnas de norma 1 y ortogonales). ¡No basta con tener ${M("det = 1")}!`,
+        explanation: `En ${M("Q =")} ${F(1, 5)}${MAT([[3, -4], [4, 3]], { small: true })}: ${M("‖col 1‖ = √(9 + 16)/5 = 1")}, ${M("‖col 2‖ = 1")} y ${M("col 1 · col 2 = 0")}, cumpliendo ${M("Q<sup>T</sup>Q = I")}. La matriz de cizalla ${MAT([[1, 2], [0, 1]], { small: true })} tiene ${M("det = 1")} pero no preserva longitudes.`
+      },
+      {
+        id: "L4-B4", level: 4, difficulty: "basico", topic: "iso",
+        type: "tf",
+        source: "Grossman • Sec. 7.5 (Determinante de isometrías)",
+        prompt: `<strong>Verdadero o Falso:</strong> Toda isometría lineal ${M("T:")} ${R("n")} ${M("→")} ${R("n")} tiene matriz estándar ${M("Q")} que satisface ${M("det(Q) = 1")} o ${M("det(Q) = −1")}.`,
+        answer: true,
+        hint: `Aplica determinantes a la condición de ortogonalidad ${M("Q<sup>T</sup>Q = I")}.`,
+        explanation: `<strong>Verdadero.</strong> Como ${M("Q<sup>T</sup>Q = I")}, tomando determinantes:<div class="q-math-block">${M("det(Q<sup>T</sup>) · det(Q) = (det Q)<sup>2</sup> = 1 ⇒ det(Q) = ±1")}</div>`
+      },
+
+      /* --- INTERMEDIO --- */
+      {
+        id: "L4-I1", level: 4, difficulty: "intermedio", topic: "iso",
+        type: "mc", cols: 1,
+        source: "Grossman • 7.3 MATLAB Ej. 6 en ℝ⁴",
+        prompt: `Sea ${M("T:")} ${R(4)} ${M("→")} ${R(4)} tal que sobre una base ${M("B = {v<sub>1</sub>, v<sub>2</sub>, v<sub>3</sub>, v<sub>4</sub>}")} cumple ${M("T(v<sub>1</sub>) = 2v<sub>1</sub>")}, ${M("T(v<sub>2</sub>) = −v<sub>2</sub>")}, ${M("T(v<sub>3</sub>) = 3v<sub>3</sub>")}, ${M("T(v<sub>4</sub>) = −v<sub>4</sub>")}. ¿Cuál es ${M("A<sub>T</sub>")} respecto a ${M("B")} y cuál es ${M("det(C)")} en la base canónica?`,
+        options: [
+          { html: `${M("A<sub>T</sub> = diag(2, −1, 3, −1)")} y ${M("det(C) = 6")}`, correct: true },
+          { html: `${M("A<sub>T</sub> = diag(2, −1, 3, −1)")} y ${M("det(C) = −6")}`, correct: false },
+          { html: `${M("A<sub>T</sub> = diag(2, 1, 3, 1)")} y ${M("det(C) = 6")}`, correct: false },
+          { html: `No se puede determinar ${M("det(C)")} sin conocer ${M("B")}`, correct: false }
+        ],
+        hint: `Las matrices semejantes ${M("C")} y ${M("A<sub>T</sub> = A<sup>−1</sup>CA")} tienen exactamente el mismo determinante.`,
+        explanation: `En ${M("B")}, ${M("A<sub>T</sub> = diag(2, −1, 3, −1)")}. Por semejanza de matrices:<div class="q-math-block">${M("det(C) = det(A<sub>T</sub>) = (2)(−1)(3)(−1) = 6")}</div>`
+      },
+      {
+        id: "L4-I2", level: 4, difficulty: "intermedio", topic: "iso",
+        type: "mc", cols: 1,
+        source: "Grossman • Problemas 7.4 #8 y #14",
+        prompt: `Considera en ${M("P<sub>n</sub>")} los operadores ${M("T<sub>1</sub>(p) = p + p'")} y ${M("T<sub>2</sub>(p) = x · p'(x)")}. ¿Cuál afirmación es correcta?`,
+        options: [
+          { html: `${M("T<sub>1</sub>")} es un isomorfismo, pero ${M("T<sub>2</sub>")} <strong>NO</strong> es un isomorfismo`, correct: true },
+          { html: `Ambos son isomorfismos`, correct: false },
+          { html: `${M("T<sub>2</sub>")} es un isomorfismo, pero ${M("T<sub>1</sub>")} <strong>NO</strong> es un isomorfismo`, correct: false },
+          { html: `Ninguno es un isomorfismo`, correct: false }
+        ],
+        hint: `Evalúa ambos operadores en ${M("p(x) = 1")}. Para ${M("T<sub>1</sub>")}, compara el grado de ${M("p")} y ${M("p'")}.`,
+        explanation: `• ${M("T<sub>2</sub>(1) = x(0) = 0 ⇒ 1 ∈ Nu(T<sub>2</sub>)")}, luego ${M("T<sub>2</sub>")} no es isomorfismo.<br/>• Si ${M("p ≠ 0")}, el término de mayor grado de ${M("p")} no puede cancelarse con ${M("p'")}, luego ${M("Nu(T<sub>1</sub>) = {0}")}. Al ser ${M("dim(P<sub>n</sub>) < ∞")}, ${M("T<sub>1</sub>")} sí es un <strong>isomorfismo</strong>.`
+      },
+      {
+        id: "L4-I3", level: 4, difficulty: "intermedio", topic: "iso",
+        type: "tf",
+        source: "Grossman • Autoevaluación 7.5 V y VI",
+        prompt: `<strong>Verdadero o Falso:</strong> Toda isometría lineal ${M("T:")} ${R("n")} ${M("→")} ${R("n")} es un isomorfismo, pero <strong>NO</strong> todo isomorfismo de ${R("n")} en ${R("n")} es una isometría.`,
+        answer: true,
+        hint: `Comprueba el núcleo de una isometría (${M("‖Tx‖ = ‖x‖")}) y considera la homotecia ${M("T(x) = 2x")}.`,
+        explanation: `<strong>Verdadero.</strong> Si ${M("T")} es isometría, ${M("‖Tx‖ = ‖x‖ ⇒ Nu(T) = {0}")} (isomorfismo). Recíprocamente, ${M("T(x) = 2x")} es un isomorfismo pero duplica longitudes, luego no es isometría.`
+      },
+      {
+        id: "L4-I4", level: 4, difficulty: "intermedio", topic: "iso",
+        type: "mc", cols: 2,
+        source: "Grossman • Problemas 7.4 #5",
+        prompt: `¿Para qué valor de ${M("m")} es el espacio de matrices simétricas reales de ${M("n × n")} isomorfo a ${R("m")}?`,
+        options: [
+          { html: `${M("m =")} ${F("n(n + 1)", "2")}`, correct: true },
+          { html: M("m = n<sup>2</sup>"), correct: false },
+          { html: `${M("m =")} ${F("n(n − 1)", "2")}`, correct: false },
+          { html: M("m = 2n"), correct: false }
+        ],
+        hint: `Suma las ${M("n")} entradas diagonales y la mitad de las ${M("n<sup>2</sup> − n")} entradas fuera de la diagonal.`,
+        explanation: `Una matriz simétrica ${M("n × n")} queda determinada por sus ${M("n")} entradas diagonales y las ${F("n(n − 1)", "2")} entradas sobre la diagonal:<div class="q-math-block">${M("m = n +")} ${F("n(n − 1)", "2")} ${M("=")} ${F("n(n + 1)", "2")}</div>`
+      },
+
+      /* --- AVANZADO --- */
+      {
+        id: "L4-A1", level: 4, difficulty: "avanzado", topic: "iso",
+        type: "mc", cols: 1,
+        source: "Grossman • Prob. 7.4 #3 / Estilo Prueba N° 3",
+        prompt: `Sea ${M("h:")} ${R(4)} ${M("→")} ${R(4)} con:<div class="q-math-block">${M("M(h)<sub>BD</sub> =")} ${MAT([[1, 0, 2, 1], [0, 1, -1, 2], [0, 0, "k − 3", 1], [0, 0, 0, "k + 2"]], { small: true })}</div>¿Para qué valores de ${M("k ∈")} ${R()} es ${M("h")} un isomorfismo?`,
+        options: [
+          { html: `Todo ${M("k ∈")} ${R()} excepto ${M("k = 3")} y ${M("k = −2")}`, correct: true },
+          { html: `Únicamente ${M("k = 3")} o ${M("k = −2")}`, correct: false },
+          { html: `Todo ${M("k ∈")} ${R()} excepto ${M("k = −3")} y ${M("k = 2")}`, correct: false },
+          { html: `Para todo ${M("k ∈")} ${R()}`, correct: false }
+        ],
+        hint: `Un operador lineal entre espacios de igual dimensión es isomorfismo si y solo si ${M("det(M(h)<sub>BD</sub>) ≠ 0")}.`,
+        explanation: `Como es triangular superior, su determinante es el producto de la diagonal:<div class="q-math-block">${M("det(M(h)<sub>BD</sub>) = (k − 3)(k + 2) ≠ 0 ⇔ k ≠ 3")} y ${M("k ≠ −2")}</div>`
+      },
+      {
+        id: "L4-A2", level: 4, difficulty: "avanzado", topic: "iso",
+        type: "mc", cols: 1,
+        source: "Desafío Prueba N° 3 • Clasificación de Rango",
+        prompt: `Sea ${M("h:")} ${R(4)} ${M("→")} ${R(4)} con:<div class="q-math-block">${M("M(h)<sub>BD</sub> =")} ${MAT([[1, 1, 0, 1], [2, 1, 1, "k"], [1, 0, 1, 1], [0, 1, -1, "k² − 4"]], { small: true })}</div>¿Cómo se clasifica ${M("ρ(h) = dim(Im(h))")} según ${M("k ∈")} ${R()}?`,
+        options: [
+          { html: `${M("ρ(h) = 2")} si ${M("k = 2")}, y ${M("ρ(h) = 3")} si ${M("k ≠ 2")} (nunca es isomorfismo)`, correct: true },
+          { html: `${M("ρ(h) = 3")} si ${M("k = 2")} o ${M("k = −3")}, y ${M("ρ(h) = 4")} en otro caso`, correct: false },
+          { html: `${M("ρ(h) = 2")} si ${M("k = ±2")}, y ${M("ρ(h) = 4")} si ${M("k ≠ ±2")}`, correct: false },
+          { html: `${M("ρ(h) = 3")} para todo ${M("k ∈")} ${R()}`, correct: false }
+        ],
+        hint: `Escalonando por filas (${M("F<sub>2</sub> − 2F<sub>1</sub>")}, ${M("F<sub>3</sub> − F<sub>1</sub>")}, luego ${M("F<sub>3</sub> − F<sub>2</sub>")} y ${M("F<sub>4</sub> + F<sub>2</sub>")}), revisa si la columna 3 tiene pivote y cuándo se anulan simultáneamente las filas 3 y 4.`,
+        explanation: `Escalonando se obtiene:<div class="q-math-block">${MAT([[1, 1, 0, 1], [0, -1, 1, "k − 2"], [0, 0, 0, "2 − k"], [0, 0, 0, "(k + 3)(k − 2)"]], { small: true })}</div>Nunca hay pivote en la columna 3 (${M("ρ ≤ 3")}), y la columna 4 pierde su pivote únicamente cuando ${M("k = 2")} (${M("ρ = 2")}); si ${M("k ≠ 2")}, ${M("ρ(h) = 3")}.`
+      },
+      {
+        id: "L4-A3", level: 4, difficulty: "avanzado", topic: "iso",
+        type: "tf",
+        source: "Desafío Prueba N° 3 • Suma Directa Nu(f) ⊕ Im(f)",
+        prompt: `<strong>Verdadero o Falso:</strong> Si una transformación lineal ${M("f:")} ${R(4)} ${M("→")} ${R(4)} cumple ${M("dim(Nu(f)) = 2")} y ${M("dim(Im(f)) = 2")}, entonces necesariamente se cumple la suma directa ${R(4)} ${M("= Nu(f) ⊕ Im(f)")}.`,
+        answer: false,
+        hint: `Que las dimensiones sumen 4 no garantiza que ${M("Nu(f) ∩ Im(f) = {0}")}. Prueba con el operador ${M("f(x, y, z, w) = (z, w, 0, 0)")}.`,
+        explanation: `<strong>¡Falso!</strong> El Teorema de la Dimensión garantiza que ${M("dim(Nu(f)) + dim(Im(f)) = 4")}, pero <strong>NO</strong> garantiza que ${M("Nu(f) ∩ Im(f) = {0}")}.<br/><strong>Contraejemplo:</strong> ${M("f(x, y, z, w) = (z, w, 0, 0)")} cumple ${M("Nu(f) = Im(f) = {(a, b, 0, 0)}")}, con intersección de dimensión 2.`
+      },
+      {
+        id: "L4-A4", level: 4, difficulty: "avanzado", topic: "iso",
+        type: "mc", cols: 1,
+        source: "Desafío Prueba N° 3 • Restricción Isomorfismo",
+        prompt: `Sean ${M("f:")} ${R(4)} ${M("→")} ${R(4)} y ${M("g:")} ${R(4)} ${M("→")} ${R(3)} transformaciones lineales tales que ${M("Nu(g) = Im(f)")}. ¿Bajo qué condición necesaria y suficiente es la restricción ${M("g|<sub>Nu(f)</sub>: Nu(f) → Im(g)")} un <strong>isomorfismo</strong>?`,
+        options: [
+          { html: `Si y solo si ${M("Nu(f) ∩ Im(f) = {0}")}`, correct: true },
+          { html: `Siempre es un isomorfismo, porque ${M("dim(Nu(f)) = dim(Im(g))")}`, correct: false },
+          { html: `Si y solo si ${M("f")} es invertible (${M("det(f) ≠ 0")})`, correct: false },
+          { html: `Si y solo si ${M("Im(g) =")} ${R(3)}`, correct: false }
+        ],
+        hint: `Compara ${M("dim(Nu(f))")} con ${M("dim(Im(g))")} usando Rango–Nulidad, y luego escribe el núcleo de la restricción ${M("Nu(g|<sub>Nu(f)</sub>)")}.`,
+        explanation: `Por Rango–Nulidad en ${M("f")} y ${M("g")}:<div class="q-math-block">${M("dim(Nu(f)) = 4 − dim(Im(f)) = 4 − dim(Nu(g)) = dim(Im(g))")}</div>Como dominio y codominio de la restricción tienen igual dimensión finita, ${M("g|<sub>Nu(f)</sub>")} es isomorfismo ⇔ es inyectiva ⇔ ${M("Nu(g|<sub>Nu(f)</sub>) = Nu(g) ∩ Nu(f) = Im(f) ∩ Nu(f) = {0}")}.`
+      }
+    ];
+
+    /* =========================================================================
+       PERSISTENCE (localStorage key "desafio_grossman_utalca_v2", try/catch safe)
+       ========================================================================= */
+    const STORAGE_KEY = "desafio_grossman_utalca_v2";
+
+    function createDefaultProgress() {
+      return {
+        totalXP: 0,
+        bestStreak: 0,
+        byDifficulty: {
+          basico: { unlockedLevel: 1, completedLevels: {} },
+          intermedio: { unlockedLevel: 1, completedLevels: {} },
+          avanzado: { unlockedLevel: 1, completedLevels: {} }
+        }
+      };
+    }
+
+    function loadProgress() {
+      const def = createDefaultProgress();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        const byD = parsed.byDifficulty || {};
+        return {
+          totalXP: Number(parsed.totalXP) || 0,
+          bestStreak: Number(parsed.bestStreak) || 0,
+          byDifficulty: {
+            basico: {
+              unlockedLevel: Number(byD.basico?.unlockedLevel) || 1,
+              completedLevels: { ...(byD.basico?.completedLevels || {}) }
+            },
+            intermedio: {
+              unlockedLevel: Number(byD.intermedio?.unlockedLevel) || 1,
+              completedLevels: { ...(byD.intermedio?.completedLevels || {}) }
+            },
+            avanzado: {
+              unlockedLevel: Number(byD.avanzado?.unlockedLevel) || 1,
+              completedLevels: { ...(byD.avanzado?.completedLevels || {}) }
+            }
+          }
+        };
+      } catch (e) {
+        return def;
+      }
+    }
+
+    function saveProgress(prog) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(prog));
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    /* =========================================================================
+       GAME STATE
+       ========================================================================= */
+    const state = {
+      progress: loadProgress(),
+      screen: "lobby",
+      mode: "campaign",           // 'campaign' | 'practice' | 'review'
+      difficulty: "basico",       // 'basico' | 'intermedio' | 'avanzado'
+      practiceDifficulty: "all",  // 'basico' | 'intermedio' | 'avanzado' | 'all'
+      activeLevel: 1,
+      practiceTopic: "all",
+      timerLimit: 0,
+      questions: [],
+      currentIndex: 0,
+      xp: 0,
+      streak: 0,
+      maxStreak: 0,
+      lives: 3,
+      answered: false,
+      hintUsed: false,
+      diagramSeq: [],
+      results: [],                // { qId, topic, difficulty, correct, hintUsed }
+      timerRemaining: 0,
+      timerInterval: null
+    };
+
+    /* =========================================================================
+       DOM REFERENCES
+       ========================================================================= */
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      screenLobby: $("screen-lobby"),
+      screenGame: $("screen-game"),
+      screenSummary: $("screen-summary"),
+      lobbyStats: $("lobby-stats"),
+      campaignDiffTabs: document.querySelectorAll("#campaign-diff-tabs .diff-tab"),
+      campaignDiffDesc: $("campaign-diff-desc"),
+      levelsList: $("campaign-levels-list"),
+      practiceDiffPills: document.querySelectorAll("#practice-diff-grid .pdiff-pill"),
+      topicRadios: document.querySelectorAll(".topic-radio"),
+      timerOptOff: $("timer-opt-off"),
+      timerOpt90: $("timer-opt-90"),
+      btnStartPractice: $("btn-start-practice"),
+      btnUnlockAll: $("btn-unlock-all"),
+      btnHomeBrand: $("btn-home-brand"),
+      btnExitGame: $("btn-exit-game"),
+      btnOpenForm: $("btn-open-formulario"),
+      btnCloseForm: $("btn-close-formulario"),
+      modalForm: $("modal-formulario"),
+      btnSound: $("btn-toggle-sound"),
+
+      hudTitle: $("hud-title"),
+      hudDiff: $("hud-diff"),
+      hudCounter: $("hud-counter"),
+      hudXP: $("hud-xp"),
+      hudStreak: $("hud-streak"),
+      hudHearts: $("hud-hearts"),
+      hudTimer: $("hud-timer"),
+      hudProgressFill: $("hud-progress-fill"),
+
+      qCard: $("question-card"),
+      qSource: $("q-source-badge"),
+      qType: $("q-type-badge"),
+      qDiff: $("q-diff-badge"),
+      qPrompt: $("q-prompt"),
+      qInteraction: $("q-interaction"),
+      btnHint: $("btn-hint"),
+      hintBox: $("hint-box"),
+
+      feedbackPanel: $("feedback-panel"),
+      feedbackStatus: $("feedback-status-text"),
+      feedbackXP: $("feedback-xp-text"),
+      pautaText: $("pauta-text"),
+      btnNextQ: $("btn-next-question"),
+
+      sumMedal: $("summary-medal"),
+      sumTitle: $("summary-title"),
+      sumDiffWrap: $("summary-diff-wrap"),
+      sumSub: $("summary-sub"),
+      sumXP: $("sum-xp"),
+      sumAccuracy: $("sum-accuracy"),
+      sumCorrect: $("sum-correct"),
+      sumStreak: $("sum-streak"),
+      sumMasteryList: $("summary-mastery-list"),
+      sumRec: $("summary-recommendation"),
+      sumActions: $("summary-actions"),
+
+      toast: $("toast")
+    };
+
+    /* =========================================================================
+       UTILITIES
+       ========================================================================= */
+    let toastTimeout = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => els.toast.classList.remove("show"), 2600);
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function switchScreen(name) {
+      stopTimer();
+      state.screen = name;
+      els.screenLobby.classList.toggle("active", name === "lobby");
+      els.screenGame.classList.toggle("active", name === "game");
+      els.screenSummary.classList.toggle("active", name === "summary");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function getMultiplier(streak) {
+      if (streak >= 4) return 3;
+      if (streak >= 2) return 2;
+      return 1;
+    }
+
+    function applyDiffBadge(el, diffKey) {
+      el.classList.remove("basico", "intermedio", "avanzado", "all");
+      if (diffKey === "all") {
+        el.classList.add("all");
+        el.textContent = "🎲 Todas";
+      } else {
+        const d = DIFFICULTIES[diffKey] || DIFFICULTIES.basico;
+        el.classList.add(d.id);
+        el.textContent = d.pillText;
+      }
+    }
+
+    /* =========================================================================
+       LOBBY RENDERING & DYNAMIC COUNTS
+       ========================================================================= */
+    function updatePracticeCounts() {
+      const pd = state.practiceDifficulty;
+      const totalAll = pd === "all"
+        ? QUESTION_BANK.length
+        : QUESTION_BANK.filter((q) => q.difficulty === pd).length;
+
+      document.querySelectorAll("[data-count-for]").forEach((span) => {
+        const key = span.getAttribute("data-count-for");
+        if (key === "all") {
+          span.textContent = `${totalAll} preg.`;
+        } else {
+          const lvl = Number(key);
+          const count = QUESTION_BANK.filter(
+            (q) => q.level === lvl && (pd === "all" || q.difficulty === pd)
+          ).length;
+          span.textContent = `${count} preg.`;
+        }
+      });
+
+      // Sync practice difficulty pill active styles
+      els.practiceDiffPills.forEach((pill) => {
+        pill.classList.toggle("active", pill.dataset.pdiff === pd);
+      });
+    }
+
+    function renderLobby() {
+      const p = state.progress;
+      const diff = state.difficulty;
+      const dInfo = DIFFICULTIES[diff];
+      const track = p.byDifficulty[diff];
+
+      // Total completed badges across all 12 level-difficulty tracks
+      const totalBadges =
+        Object.keys(p.byDifficulty.basico.completedLevels).length +
+        Object.keys(p.byDifficulty.intermedio.completedLevels).length +
+        Object.keys(p.byDifficulty.avanzado.completedLevels).length;
+
+      els.lobbyStats.innerHTML = `
+        <span class="stat-chip amber">⭐ ${p.totalXP} XP Acumulados</span>
+        <span class="stat-chip teal">🏅 ${totalBadges} / 12 Niveles Completados</span>
+        <span class="stat-chip">🔥 Mejor Racha: ${p.bestStreak}</span>
+      `;
+
+      // Sync Campaign 3-tab Difficulty Selector
+      els.campaignDiffTabs.forEach((tab) => {
+        const active = tab.dataset.diff === diff;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      // Active difficulty description bar
+      els.campaignDiffDesc.className = `diff-desc-bar ${diff}`;
+      els.campaignDiffDesc.innerHTML = `
+        <span>${dInfo.icon} <strong>${dInfo.label}:</strong> ${dInfo.desc}</span>
+        <span class="diff-xp-pill">Base ${dInfo.baseXP} XP</span>
+      `;
+
+      // Render 4 Campaign levels specifically for the selected difficulty
+      els.levelsList.innerHTML = LEVELS.map((lvl) => {
+        const isUnlocked = lvl.id <= track.unlockedLevel;
+        const badge = track.completedLevels[lvl.id];
+        const statusClass = badge ? "completed" : !isUnlocked ? "locked" : "";
+        const badgeHtml = badge
+          ? `<span class="badge-cleared">${lvl.badgeIcon} Dominado (${badge.accuracy}%)</span>`
+          : "";
+
+        return `
+          <div class="level-item ${statusClass}">
+            <div class="level-num">${badge ? "✓" : isUnlocked ? lvl.id : "🔒"}</div>
+            <div class="level-info">
+              <div class="level-title">
+                <span>${lvl.title}</span>
+                ${badgeHtml}
+              </div>
+              <div class="level-sub">${lvl.subtitles[diff]}</div>
+            </div>
+            <button
+              type="button"
+              class="btn ${badge ? "btn-secondary" : "btn-primary"} btn-sm"
+              data-start-level="${lvl.id}"
+              ${isUnlocked ? "" : "disabled"}
+            >
+              ${badge ? "Rejugar" : isUnlocked ? "Jugar →" : "Bloqueado"}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      els.levelsList.querySelectorAll("[data-start-level]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-start-level"));
+          SoundFX.click();
+          startCampaignLevel(id);
+        });
+      });
+
+      els.btnUnlockAll.style.display = track.unlockedLevel >= 4 ? "none" : "inline-block";
+      updatePracticeCounts();
+    }
+
+    /* =========================================================================
+       START SESSIONS
+       ========================================================================= */
+    function prepareSessionQuestions(rawList) {
+      return rawList.map((q) => (q.type === "mc" ? { ...q, shuffledOptions: shuffle(q.options) } : { ...q }));
+    }
+
+    function startCampaignLevel(levelId, forcedDiff = null) {
+      if (forcedDiff && DIFFICULTIES[forcedDiff]) {
+        state.difficulty = forcedDiff;
+      }
+      const diff = state.difficulty;
+      const levelQs = QUESTION_BANK.filter((q) => q.level === levelId && q.difficulty === diff);
+      state.mode = "campaign";
+      state.activeLevel = levelId;
+      state.timerLimit = 0;
+      state.questions = prepareSessionQuestions(levelQs);
+      resetRunState(3);
+      switchScreen("game");
+      renderQuestion();
+    }
+
+    function startPractice(forcedDiff = null) {
+      if (forcedDiff) {
+        state.practiceDifficulty = forcedDiff;
+      }
+      const pd = state.practiceDifficulty;
+      let pool = QUESTION_BANK.filter((q) => {
+        const matchDiff = pd === "all" || q.difficulty === pd;
+        const matchTopic = state.practiceTopic === "all" || q.level === Number(state.practiceTopic);
+        return matchDiff && matchTopic;
+      });
+      if (state.practiceTopic === "all" || pd === "all") {
+        pool = shuffle(pool);
+      }
+      state.mode = "practice";
+      state.questions = prepareSessionQuestions(pool);
+      resetRunState(Infinity);
+      switchScreen("game");
+      renderQuestion();
+    }
+
+    function startReviewMissed(missedIds) {
+      const pool = QUESTION_BANK.filter((q) => missedIds.includes(q.id));
+      state.mode = "review";
+      state.timerLimit = 0;
+      state.questions = prepareSessionQuestions(pool);
+      resetRunState(Infinity);
+      switchScreen("game");
+      renderQuestion();
+    }
+
+    function resetRunState(lives) {
+      state.currentIndex = 0;
+      state.xp = 0;
+      state.streak = 0;
+      state.maxStreak = 0;
+      state.lives = lives;
+      state.answered = false;
+      state.hintUsed = false;
+      state.diagramSeq = [];
+      state.results = [];
+    }
+
+    /* =========================================================================
+       HUD & TIMER
+       ========================================================================= */
+    function updateHUD() {
+      const total = state.questions.length;
+      const idx = state.currentIndex;
+      const q = state.questions[idx];
+
+      if (state.mode === "campaign") {
+        const lvl = LEVELS.find((l) => l.id === state.activeLevel);
+        els.hudTitle.textContent = lvl ? lvl.title : `Nivel ${state.activeLevel}`;
+        applyDiffBadge(els.hudDiff, state.difficulty);
+      } else if (state.mode === "review") {
+        els.hudTitle.textContent = "Repaso de Preguntas Falladas";
+        applyDiffBadge(els.hudDiff, q ? q.difficulty : "all");
+      } else {
+        const mapNames = {
+          all: "Entrenamiento Libre • Todo Mezclado",
+          "1": "Entrenamiento • Sec. 5.6 Cambio de Base",
+          "2": "Entrenamiento • Sec. 7.1–7.2 Núcleo e Imagen",
+          "3": "Entrenamiento • Sec. 7.3 Matriz Aₜ",
+          "4": "Entrenamiento • Sec. 7.4–7.5 Isomorfismos"
+        };
+        els.hudTitle.textContent = mapNames[state.practiceTopic] || "Entrenamiento Libre";
+        applyDiffBadge(els.hudDiff, q ? q.difficulty : state.practiceDifficulty);
+      }
+
+      els.hudCounter.textContent = `${Math.min(idx + 1, total)} / ${total}`;
+      els.hudXP.textContent = `⭐ ${state.xp} XP`;
+      const mult = getMultiplier(state.streak);
+      els.hudStreak.textContent = `🔥 ${state.streak} (×${mult})`;
+
+      if (state.mode === "campaign") {
+        els.hudHearts.style.display = "inline-flex";
+        const full = "❤️".repeat(Math.max(0, state.lives));
+        const empty = "🤍".repeat(Math.max(0, 3 - state.lives));
+        els.hudHearts.textContent = full + empty;
+      } else {
+        els.hudHearts.style.display = "none";
+      }
+
+      if (state.mode === "practice" && state.timerLimit > 0) {
+        els.hudTimer.style.display = "inline-flex";
+        els.hudTimer.textContent = `⏱️ ${state.timerRemaining}s`;
+        els.hudTimer.classList.toggle("danger", state.timerRemaining <= 15);
+      } else {
+        els.hudTimer.style.display = "none";
+        els.hudTimer.classList.remove("danger");
+      }
+
+      const pct = total > 0 ? ((idx + (state.answered ? 1 : 0)) / total) * 100 : 0;
+      els.hudProgressFill.style.width = `${pct}%`;
+    }
+
+    function startQuestionTimer() {
+      stopTimer();
+      if (state.mode !== "practice" || state.timerLimit <= 0) return;
+      state.timerRemaining = state.timerLimit;
+      updateHUD();
+      state.timerInterval = setInterval(() => {
+        state.timerRemaining -= 1;
+        updateHUD();
+        if (state.timerRemaining <= 0) {
+          stopTimer();
+          if (!state.answered) handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function handleTimeout() {
+      const q = state.questions[state.currentIndex];
+      finalizeAnswer(q, false, "⏱️ ¡Se agotó el tiempo!");
+    }
+
+    /* =========================================================================
+       RENDER CURRENT QUESTION & 4 INTERACTIVE MECHANICS
+       ========================================================================= */
+    function renderQuestion() {
+      const q = state.questions[state.currentIndex];
+      state.answered = false;
+      state.hintUsed = false;
+      state.diagramSeq = [];
+
+      els.qSource.textContent = q.source;
+      const typeLabels = {
+        mc: "Selección Múltiple",
+        matrix: `Constructor de Matriz ${q.size}×${q.size}`,
+        diagram: "Diagrama Conmutativo",
+        tf: "Verdadero o Falso Relámpago"
+      };
+      els.qType.textContent = typeLabels[q.type];
+      applyDiffBadge(els.qDiff, q.difficulty);
+      els.qPrompt.innerHTML = q.prompt;
+
+      els.hintBox.classList.remove("visible");
+      els.hintBox.innerHTML = `<strong>💡 Pista Teórica:</strong> ${q.hint}`;
+      els.btnHint.disabled = false;
+      els.btnHint.textContent = state.mode === "campaign" ? "💡 Pista Teórica (−25 XP)" : "💡 Pista Teórica";
+
+      els.feedbackPanel.classList.remove("visible", "is-correct", "is-wrong");
+
+      if (q.type === "mc") renderMC(q);
+      else if (q.type === "matrix") renderMatrixBuilder(q);
+      else if (q.type === "diagram") renderDiagramBuilder(q);
+      else if (q.type === "tf") renderTF(q);
+
+      updateHUD();
+      startQuestionTimer();
+    }
+
+    /* --- Mechanic A: Multiple Choice --- */
+    function renderMC(q) {
+      const letters = ["A", "B", "C", "D"];
+      const colClass = q.cols === 2 ? "cols-2" : "";
+      els.qInteraction.innerHTML = `
+        <div class="mc-grid ${colClass}">
+          ${q.shuffledOptions.map((opt, idx) => `
+            <button type="button" class="mc-option" data-mc-idx="${idx}">
+              <span class="mc-letter">${letters[idx]}</span>
+              <span class="mc-content">${opt.html}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+
+      els.qInteraction.querySelectorAll(".mc-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.answered) return;
+          const idx = Number(btn.getAttribute("data-mc-idx"));
+          const chosen = q.shuffledOptions[idx];
+          const buttons = els.qInteraction.querySelectorAll(".mc-option");
+          buttons.forEach((b, i) => {
+            b.disabled = true;
+            if (q.shuffledOptions[i].correct) b.classList.add("correct");
+            else if (i === idx) b.classList.add("wrong");
+            else b.classList.add("dimmed");
+          });
+          finalizeAnswer(q, chosen.correct);
+        });
+      });
+    }
+
+    /* --- Mechanic B: Interactive 2×2 & 3×3 Matrix Builder --- */
+    function renderMatrixBuilder(q) {
+      const n = q.size;
+      let inputsHtml = "";
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          inputsHtml += `
+            <input type="text" inputmode="numeric" autocomplete="off"
+              class="mat-cell-input" data-r="${r}" data-c="${c}"
+              aria-label="Fila ${r + 1}, Columna ${c + 1}" placeholder="0" />
+          `;
+        }
+      }
+
+      els.qInteraction.innerHTML = `
+        <div class="matrix-builder-area">
+          <div class="matrix-equation-row">
+            <span class="matrix-lhs">${q.lhs}</span>
+            <div class="mat-input-bracket" style="grid-template-columns: repeat(${n}, auto);">
+              ${inputsHtml}
+            </div>
+          </div>
+          <p class="matrix-helper-note">
+            Ingresa números enteros (usa <code>-</code> para negativos). Navega con <strong>Tab</strong> o <strong>flechas</strong> y presiona <strong>Enter</strong> para verificar.
+          </p>
+          <div class="builder-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-matrix">Limpiar</button>
+            <button type="button" class="btn btn-primary" id="btn-verify-matrix">Verificar Matriz ✓</button>
+          </div>
+        </div>
+      `;
+
+      const inputs = Array.from(els.qInteraction.querySelectorAll(".mat-cell-input"));
+      if (inputs[0]) setTimeout(() => inputs[0].focus(), 50);
+
+      inputs.forEach((inp) => {
+        inp.addEventListener("keydown", (e) => {
+          const r = Number(inp.dataset.r);
+          const c = Number(inp.dataset.c);
+          let nr = r, nc = c;
+          if (e.key === "ArrowRight") nc = Math.min(n - 1, c + 1);
+          else if (e.key === "ArrowLeft") nc = Math.max(0, c - 1);
+          else if (e.key === "ArrowDown") nr = Math.min(n - 1, r + 1);
+          else if (e.key === "ArrowUp") nr = Math.max(0, r - 1);
+          else if (e.key === "Enter") {
+            e.preventDefault();
+            verifyMatrix(q, inputs);
+            return;
+          } else return;
+
+          if (nr !== r || nc !== c) {
+            e.preventDefault();
+            const target = inputs.find((x) => Number(x.dataset.r) === nr && Number(x.dataset.c) === nc);
+            if (target) target.focus();
+          }
+        });
+      });
+
+      $("btn-clear-matrix").addEventListener("click", () => {
+        if (state.answered) return;
+        SoundFX.click();
+        inputs.forEach((i) => (i.value = ""));
+        if (inputs[0]) inputs[0].focus();
+      });
+
+      $("btn-verify-matrix").addEventListener("click", () => verifyMatrix(q, inputs));
+    }
+
+    function verifyMatrix(q, inputs) {
+      if (state.answered) return;
+      const n = q.size;
+      const parsed = [];
+
+      for (const inp of inputs) {
+        const raw = inp.value.trim().replace("−", "-");
+        if (raw === "" || !/^-?\d+$/.test(raw)) {
+          showToast("Completa todas las entradas con números enteros.");
+          inp.focus();
+          return;
+        }
+        parsed.push(parseInt(raw, 10));
+      }
+
+      let allCorrect = true;
+      inputs.forEach((inp, idx) => {
+        const r = Math.floor(idx / n);
+        const c = idx % n;
+        const ok = parsed[idx] === q.answer[r][c];
+        inp.disabled = true;
+        inp.classList.add(ok ? "cell-ok" : "cell-err");
+        if (!ok) allCorrect = false;
+      });
+
+      $("btn-clear-matrix").disabled = true;
+      $("btn-verify-matrix").disabled = true;
+      finalizeAnswer(q, allCorrect);
+    }
+
+    /* --- Mechanic C: SVG Commutative Diagram Builder --- */
+    function buildDiagramSVG(kind) {
+      if (kind === "change_basis") {
+        return `
+          <svg class="diagram-svg" viewBox="0 0 520 190" role="img" aria-label="Diagrama de cambio de base B1 a E a B2">
+            <defs>
+              <marker id="ah-dark" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                <polygon points="0 0, 9 3.5, 0 7" fill="#334155" />
+              </marker>
+              <marker id="ah-crimson" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                <polygon points="0 0, 9 3.5, 0 7" fill="#C0392B" />
+              </marker>
+            </defs>
+            <rect x="218" y="14" width="84" height="40" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="2" />
+            <text x="260" y="39" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="18" font-weight="700" fill="#92400E">E (Can.)</text>
+
+            <rect x="34" y="128" width="90" height="42" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" />
+            <text x="79" y="155" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="19" font-weight="700" fill="#1E293B">B₁</text>
+
+            <rect x="396" y="128" width="90" height="42" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" />
+            <text x="441" y="155" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="19" font-weight="700" fill="#1E293B">B₂</text>
+
+            <line id="arr-b1-e" class="diag-arrow" x1="112" y1="126" x2="215" y2="52" stroke="#475569" stroke-width="2.4" marker-end="url(#ah-dark)" />
+            <text id="lbl-arr-b1-e" class="diag-label" x="128" y="76" font-size="15" fill="#334155">C(B₁→E)</text>
+
+            <line id="arr-e-b2" class="diag-arrow" x1="305" y1="52" x2="408" y2="126" stroke="#475569" stroke-width="2.4" marker-end="url(#ah-dark)" />
+            <text id="lbl-arr-e-b2" class="diag-label" x="348" y="76" font-size="15" fill="#334155">C(B₂→E)⁻¹</text>
+
+            <line x1="128" y1="149" x2="390" y2="149" stroke="#C0392B" stroke-width="2.6" stroke-dasharray="6 4" marker-end="url(#ah-crimson)" />
+            <text x="260" y="176" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="16" font-weight="700" fill="#C0392B">A(B₁ → B₂)</text>
+          </svg>
+        `;
+      }
+
+      return `
+        <svg class="diagram-svg" viewBox="0 0 520 215" role="img" aria-label="Figura 7.5 de Grossman: Diagrama conmutativo para A_T">
+          <defs>
+            <marker id="ah-dark2" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+              <polygon points="0 0, 9 3.5, 0 7" fill="#334155" />
+            </marker>
+            <marker id="ah-crimson2" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+              <polygon points="0 0, 9 3.5, 0 7" fill="#C0392B" />
+            </marker>
+          </defs>
+
+          <rect x="46" y="18" width="96" height="42" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="2" />
+          <text x="94" y="45" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="19" font-weight="700" fill="#92400E">Sₙ (ℝⁿ)</text>
+
+          <rect x="378" y="18" width="96" height="42" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="2" />
+          <text x="426" y="45" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="19" font-weight="700" fill="#92400E">Sₘ (ℝᵐ)</text>
+
+          <rect x="46" y="150" width="96" height="42" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" />
+          <text x="94" y="177" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="19" font-weight="700" fill="#1E293B">B₁</text>
+
+          <rect x="378" y="150" width="96" height="42" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" />
+          <text x="426" y="177" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="19" font-weight="700" fill="#1E293B">B₂</text>
+
+          <line id="arr-b1-sn" class="diag-arrow" x1="94" y1="148" x2="94" y2="66" stroke="#475569" stroke-width="2.4" marker-end="url(#ah-dark2)" />
+          <text id="lbl-arr-b1-sn" class="diag-label" x="62" y="112" font-size="17" fill="#334155">A₁</text>
+
+          <line id="arr-sn-sm" class="diag-arrow" x1="146" y1="39" x2="372" y2="39" stroke="#475569" stroke-width="2.4" marker-end="url(#ah-dark2)" />
+          <text id="lbl-arr-sn-sm" class="diag-label" x="260" y="29" text-anchor="middle" font-size="17" fill="#334155">C  (Matriz estándar de T)</text>
+
+          <line id="arr-sm-b2" class="diag-arrow" x1="426" y1="62" x2="426" y2="144" stroke="#475569" stroke-width="2.4" marker-end="url(#ah-dark2)" />
+          <text id="lbl-arr-sm-b2" class="diag-label" x="440" y="112" font-size="17" fill="#334155">A₂⁻¹</text>
+
+          <line x1="146" y1="171" x2="372" y2="171" stroke="#C0392B" stroke-width="2.6" stroke-dasharray="6 4" marker-end="url(#ah-crimson2)" />
+          <text x="260" y="198" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="17" font-weight="700" fill="#C0392B">Aₜ  (de B₁ hacia B₂)</text>
+        </svg>
+      `;
+    }
+
+    function renderDiagramBuilder(q) {
+      const slotCount = q.correctSeq.length;
+      const shuffledTiles = shuffle(q.tiles);
+
+      const slotsHtml = Array.from({ length: slotCount })
+        .map((_, i) => `${i > 0 ? `<span style="font-weight:800; color:var(--ink-soft);">·</span>` : ""}<div class="formula-slot" data-slot="${i}">Bloque ${i + 1}</div>`)
+        .join("");
+
+      const tilesHtml = shuffledTiles
+        .map((t) => `<button type="button" class="matrix-tile" data-tile-id="${t.id}">${t.label}</button>`)
+        .join("");
+
+      els.qInteraction.innerHTML = `
+        <div class="diagram-builder-area">
+          <div class="diagram-canvas">${buildDiagramSVG(q.diagramKind)}</div>
+          <div class="formula-assembly">
+            <span class="formula-lhs">${q.lhs}</span>
+            ${slotsHtml}
+          </div>
+          <div class="tile-bank" id="diagram-tile-bank">${tilesHtml}</div>
+          <div class="builder-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-diag-undo">↩ Deshacer</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-diag-clear">Limpiar</button>
+            <button type="button" class="btn btn-primary" id="btn-diag-verify" disabled>Verificar Fórmula ✓</button>
+          </div>
+        </div>
+      `;
+
+      const updateDiagramUI = () => {
+        const slots = els.qInteraction.querySelectorAll(".formula-slot");
+        const tileBtns = els.qInteraction.querySelectorAll(".matrix-tile");
+
+        els.qInteraction.querySelectorAll(".diag-arrow, .diag-label").forEach((el) => el.classList.remove("lit"));
+
+        slots.forEach((slot, i) => {
+          const id = state.diagramSeq[i];
+          if (id) {
+            const tileObj = q.tiles.find((t) => t.id === id);
+            slot.innerHTML = tileObj.label;
+            slot.classList.add("filled");
+            if (tileObj.arrowId) {
+              const arr = els.qInteraction.querySelector(`#${tileObj.arrowId}`);
+              const lbl = els.qInteraction.querySelector(`#lbl-${tileObj.arrowId}`);
+              if (arr) arr.classList.add("lit");
+              if (lbl) lbl.classList.add("lit");
+            }
+          } else {
+            slot.textContent = `Bloque ${i + 1}`;
+            slot.classList.remove("filled");
+          }
+        });
+
+        tileBtns.forEach((btn) => {
+          const used = state.diagramSeq.includes(btn.dataset.tileId);
+          btn.classList.toggle("used", used);
+          btn.disabled = used || state.answered;
+        });
+
+        $("btn-diag-verify").disabled = state.diagramSeq.length !== slotCount || state.answered;
+        $("btn-diag-undo").disabled = state.diagramSeq.length === 0 || state.answered;
+      };
+
+      els.qInteraction.querySelectorAll(".matrix-tile").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.answered || state.diagramSeq.length >= slotCount) return;
+          SoundFX.click();
+          state.diagramSeq.push(btn.dataset.tileId);
+          updateDiagramUI();
+        });
+      });
+
+      $("btn-diag-undo").addEventListener("click", () => {
+        if (state.answered || state.diagramSeq.length === 0) return;
+        SoundFX.click();
+        state.diagramSeq.pop();
+        updateDiagramUI();
+      });
+
+      $("btn-diag-clear").addEventListener("click", () => {
+        if (state.answered) return;
+        SoundFX.click();
+        state.diagramSeq = [];
+        updateDiagramUI();
+      });
+
+      $("btn-diag-verify").addEventListener("click", () => {
+        if (state.answered || state.diagramSeq.length !== slotCount) return;
+        const slots = els.qInteraction.querySelectorAll(".formula-slot");
+        let isCorrect = true;
+        slots.forEach((slot, i) => {
+          const ok = state.diagramSeq[i] === q.correctSeq[i];
+          slot.classList.add(ok ? "slot-ok" : "slot-err");
+          if (!ok) isCorrect = false;
+        });
+
+        els.qInteraction.querySelectorAll(".matrix-tile").forEach((b) => (b.disabled = true));
+        $("btn-diag-undo").disabled = true;
+        $("btn-diag-clear").disabled = true;
+        $("btn-diag-verify").disabled = true;
+        finalizeAnswer(q, isCorrect);
+      });
+
+      updateDiagramUI();
+    }
+
+    /* --- Mechanic D: Verdadero o Falso Relámpago --- */
+    function renderTF(q) {
+      els.qInteraction.innerHTML = `
+        <div class="tf-grid">
+          <button type="button" class="tf-card tf-true" data-tf="true">
+            <span class="tf-icon">✓</span>
+            <span class="tf-label">Verdadero</span>
+            <span class="tf-sub">Tecla V</span>
+          </button>
+          <button type="button" class="tf-card tf-false" data-tf="false">
+            <span class="tf-icon">✕</span>
+            <span class="tf-label">Falso</span>
+            <span class="tf-sub">Tecla F</span>
+          </button>
+        </div>
+      `;
+
+      els.qInteraction.querySelectorAll(".tf-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.answered) return;
+          const val = btn.dataset.tf === "true";
+          const isCorrect = val === q.answer;
+          els.qInteraction.querySelectorAll(".tf-card").forEach((c) => {
+            c.disabled = true;
+            const cVal = c.dataset.tf === "true";
+            if (cVal === q.answer) c.classList.add("correct");
+            else if (cVal === val) c.classList.add("wrong");
+            else c.classList.add("dimmed");
+          });
+          finalizeAnswer(q, isCorrect);
+        });
+      });
+    }
+
+    /* =========================================================================
+       ANSWER FINALIZATION, SCORING & PAUTA
+       ========================================================================= */
+    function finalizeAnswer(q, isCorrect, customMsg = null) {
+      if (state.answered) return;
+      state.answered = true;
+      stopTimer();
+      els.btnHint.disabled = true;
+
+      const dInfo = DIFFICULTIES[q.difficulty] || DIFFICULTIES.basico;
+      let xpGained = 0;
+
+      if (isCorrect) {
+        state.streak += 1;
+        state.maxStreak = Math.max(state.maxStreak, state.streak);
+        const mult = getMultiplier(state.streak);
+        xpGained = dInfo.baseXP * mult;
+        if (state.mode === "campaign" && state.hintUsed) {
+          xpGained = Math.max(25, xpGained - 25);
+        }
+        state.xp += xpGained;
+        SoundFX.correct(state.streak);
+      } else {
+        state.streak = 0;
+        if (state.mode === "campaign") {
+          state.lives = Math.max(0, state.lives - 1);
+          els.hudHearts.classList.remove("animate-shake");
+          void els.hudHearts.offsetWidth;
+          els.hudHearts.classList.add("animate-shake");
+        }
+        SoundFX.wrong();
+      }
+
+      state.results.push({
+        qId: q.id,
+        topic: q.topic,
+        difficulty: q.difficulty,
+        correct: isCorrect,
+        hintUsed: state.hintUsed
+      });
+
+      els.feedbackPanel.classList.remove("is-correct", "is-wrong");
+      els.feedbackPanel.classList.add("visible", isCorrect ? "is-correct" : "is-wrong");
+
+      if (isCorrect) {
+        const mult = getMultiplier(state.streak);
+        els.feedbackStatus.textContent =
+          state.streak >= 3 ? `🔥 ¡Excelente! Racha de ${state.streak} (×${mult})` : "✅ ¡Respuesta correcta!";
+        els.feedbackXP.textContent = `+${xpGained} XP`;
+      } else {
+        els.feedbackStatus.textContent = customMsg || "❌ Respuesta incorrecta — Revisa la pauta";
+        els.feedbackXP.textContent = state.mode === "campaign" ? "−1 ❤️" : "0 XP";
+      }
+
+      els.pautaText.innerHTML = q.explanation;
+
+      const isOutOfLives = state.mode === "campaign" && state.lives <= 0;
+      const isLastQuestion = state.currentIndex >= state.questions.length - 1;
+
+      if (isOutOfLives) els.btnNextQ.textContent = "Ver Diagnóstico →";
+      else if (isLastQuestion) els.btnNextQ.textContent = "Finalizar y Ver Diagnóstico →";
+      else els.btnNextQ.textContent = "Siguiente Pregunta →";
+
+      updateHUD();
+      els.feedbackPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function advanceQuestion() {
+      const isOutOfLives = state.mode === "campaign" && state.lives <= 0;
+      const isLast = state.currentIndex >= state.questions.length - 1;
+      if (isOutOfLives || isLast) finishSession();
+      else {
+        state.currentIndex += 1;
+        renderQuestion();
+      }
+    }
+
+    /* =========================================================================
+       SUMMARY / DIAGNÓSTICO PRE-PRUEBA N° 3
+       ========================================================================= */
+    function finishSession() {
+      stopTimer();
+      const totalAnswered = state.results.length;
+      const correctCount = state.results.filter((r) => r.correct).length;
+      const accuracy = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+      const missedIds = state.results.filter((r) => !r.correct).map((r) => r.qId);
+      const campaignCleared = state.mode === "campaign" && state.lives > 0;
+
+      // Determine active session difficulty for summary badge & "Subir a..." button
+      const sessionDiff =
+        state.mode === "campaign"
+          ? state.difficulty
+          : state.mode === "practice"
+            ? state.practiceDifficulty
+            : "all";
+
+      // Save persistent progress per difficulty
+      state.progress.totalXP += state.xp;
+      state.progress.bestStreak = Math.max(state.progress.bestStreak, state.maxStreak);
+
+      if (campaignCleared) {
+        const track = state.progress.byDifficulty[state.difficulty];
+        const prev = track.completedLevels[state.activeLevel];
+        track.completedLevels[state.activeLevel] = {
+          accuracy: prev ? Math.max(prev.accuracy, accuracy) : accuracy,
+          xp: prev ? Math.max(prev.xp, state.xp) : state.xp
+        };
+        if (state.activeLevel >= track.unlockedLevel && state.activeLevel < 4) {
+          track.unlockedLevel = state.activeLevel + 1;
+        }
+        SoundFX.win();
+      } else if (accuracy >= 70) {
+        SoundFX.win();
+      }
+
+      saveProgress(state.progress);
+
+      // Summary difficulty badge
+      if (sessionDiff !== "all" && DIFFICULTIES[sessionDiff]) {
+        const dInfo = DIFFICULTIES[sessionDiff];
+        els.sumDiffWrap.innerHTML = `<span class="diff-badge ${dInfo.id}">Dificultad: ${dInfo.pillText}</span>`;
+      } else {
+        els.sumDiffWrap.innerHTML = `<span class="diff-badge all">Dificultad: 🎲 Todas</span>`;
+      }
+
+      // Header medal & title
+      els.sumMedal.classList.remove("fail");
+      if (state.mode === "campaign" && !campaignCleared) {
+        els.sumMedal.textContent = "💔";
+        els.sumMedal.classList.add("fail");
+        els.sumTitle.textContent = "Sin vidas — ¡A repasar para la Prueba N° 3!";
+        els.sumSub.textContent = `Perdiste tus 3 vidas en el Nivel ${state.activeLevel} (${DIFFICULTIES[state.difficulty].label}). Revisa el diagnóstico y vuelve a intentarlo.`;
+      } else if (state.mode === "campaign") {
+        const lvl = LEVELS.find((l) => l.id === state.activeLevel);
+        const dInfo = DIFFICULTIES[state.difficulty];
+        els.sumMedal.textContent = lvl ? lvl.badgeIcon : "🏅";
+        els.sumTitle.textContent = `¡${lvl.title} Completado!`;
+        els.sumSub.textContent =
+          state.activeLevel < 4
+            ? `Insignia de ${dInfo.label} desbloqueada. Has habilitado el Nivel ${state.activeLevel + 1}.`
+            : `¡Completaste los 4 niveles en dificultad ${dInfo.label}!`;
+      } else {
+        els.sumMedal.textContent = accuracy >= 80 ? "🏆" : accuracy >= 50 ? "📘" : "📝";
+        els.sumTitle.textContent = "Diagnóstico Pre-Prueba N° 3";
+        els.sumSub.textContent =
+          state.mode === "review"
+            ? "Resumen de tu ronda de repaso dirigido"
+            : "Resumen de tu sesión de Entrenamiento Libre";
+      }
+
+      els.sumXP.textContent = `+${state.xp}`;
+      els.sumAccuracy.textContent = `${accuracy}%`;
+      els.sumCorrect.textContent = `${correctCount}/${totalAnswered}`;
+      els.sumStreak.textContent = `${state.maxStreak}`;
+
+      // Mastery breakdown by the 4 topics
+      let weakestTopic = null;
+      let weakestPct = 101;
+
+      els.sumMasteryList.innerHTML = Object.entries(TOPICS).map(([key, info]) => {
+        const items = state.results.filter((r) => r.topic === key);
+        if (items.length === 0) {
+          return `
+            <div class="mastery-row">
+              <div class="mastery-row-head">
+                <span>${info.name}</span>
+                <span style="color:var(--ink-soft); font-weight:600;">No evaluado en esta sesión</span>
+              </div>
+              <div class="mastery-bar-bg">
+                <div class="mastery-bar-fill" style="width:0%; background:#CBD5E1;"></div>
+              </div>
+            </div>
+          `;
+        }
+        const ok = items.filter((r) => r.correct).length;
+        const pct = Math.round((ok / items.length) * 100);
+        if (pct < weakestPct) {
+          weakestPct = pct;
+          weakestTopic = { key, ...info, pct };
+        }
+        const barColor = pct >= 80 ? "var(--teal)" : pct >= 50 ? "var(--amber)" : "var(--crimson)";
+        return `
+          <div class="mastery-row">
+            <div class="mastery-row-head">
+              <span>${info.name}</span>
+              <span style="color:${barColor};">${ok}/${items.length} (${pct}%)</span>
+            </div>
+            <div class="mastery-bar-bg">
+              <div class="mastery-bar-fill" style="width:${pct}%; background:${barColor};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Personalized recommendation
+      if (missedIds.length === 0 && totalAnswered > 0) {
+        els.sumRec.classList.remove("warn");
+        const nextTier = sessionDiff !== "all" && DIFFICULTIES[sessionDiff] ? DIFFICULTIES[sessionDiff].next : null;
+        els.sumRec.innerHTML = nextTier
+          ? `<strong>🎯 Recomendación Pre-Prueba N° 3:</strong> ¡Desempeño impecable (100%) en <strong>${DIFFICULTIES[sessionDiff].label}</strong>! Estás listo para dar el salto a dificultad <strong>${DIFFICULTIES[nextTier].pillText}</strong>.`
+          : `<strong>🎯 Recomendación Pre-Prueba N° 3:</strong> ¡Desempeño impecable (100%)! Estás en excelente nivel para la Prueba N° 3. Puedes simular presión real en <em>Entrenamiento Libre → Avanzado</em> con el temporizador de 90s.`;
+      } else if (weakestTopic) {
+        els.sumRec.classList.add("warn");
+        els.sumRec.innerHTML = `<strong>📌 Recomendación Pre-Prueba N° 3:</strong> Tu principal oportunidad de mejora está en <strong>${weakestTopic.name}</strong> (${weakestTopic.pct}% de acierto). Repasa <strong>Grossman: ${weakestTopic.grossmanRef}</strong> y practica las preguntas falladas antes de la evaluación.`;
+      } else {
+        els.sumRec.classList.remove("warn");
+        els.sumRec.innerHTML = `Completa una sesión para recibir recomendaciones personalizadas por sección de Grossman.`;
+      }
+
+      // Action buttons (including "Subir a Intermedio →" / "Subir a Avanzado →")
+      const actionBtns = [];
+      if (missedIds.length > 0) {
+        actionBtns.push(
+          `<button type="button" class="btn btn-amber" id="btn-sum-review">🔁 Repasar Preguntas Falladas (${missedIds.length})</button>`
+        );
+      }
+
+      if (state.mode === "campaign" && campaignCleared && state.activeLevel < 4) {
+        actionBtns.push(
+          `<button type="button" class="btn btn-teal" id="btn-sum-next-level">Siguiente Nivel (Nivel ${state.activeLevel + 1}) →</button>`
+        );
+      } else if (state.mode === "campaign") {
+        actionBtns.push(
+          `<button type="button" class="btn btn-primary" id="btn-sum-retry">Reintentar Nivel ${state.activeLevel}</button>`
+        );
+      } else {
+        actionBtns.push(
+          `<button type="button" class="btn btn-teal" id="btn-sum-retry">Reintentar</button>`
+        );
+      }
+
+      // Upgrade difficulty CTA when finishing Básico or Intermedio
+      const nextDiffKey =
+        sessionDiff !== "all" && DIFFICULTIES[sessionDiff] ? DIFFICULTIES[sessionDiff].next : null;
+      if (nextDiffKey) {
+        const nextInfo = DIFFICULTIES[nextDiffKey];
+        const btnStyle = nextDiffKey === "intermedio" ? "btn-amber-solid" : "btn-primary";
+        actionBtns.push(
+          `<button type="button" class="btn ${btnStyle}" id="btn-sum-upgrade">${nextInfo.icon} Subir a ${nextInfo.label} →</button>`
+        );
+      }
+
+      actionBtns.push(`<button type="button" class="btn btn-secondary" id="btn-sum-home">Volver al Inicio</button>`);
+      els.sumActions.innerHTML = actionBtns.join("");
+
+      const btnRev = $("btn-sum-review");
+      if (btnRev) btnRev.addEventListener("click", () => { SoundFX.click(); startReviewMissed(missedIds); });
+
+      const btnNextLvl = $("btn-sum-next-level");
+      if (btnNextLvl) {
+        btnNextLvl.addEventListener("click", () => {
+          SoundFX.click();
+          startCampaignLevel(state.activeLevel + 1);
+        });
+      }
+
+      const btnRetry = $("btn-sum-retry");
+      if (btnRetry) {
+        btnRetry.addEventListener("click", () => {
+          SoundFX.click();
+          if (state.mode === "campaign") startCampaignLevel(state.activeLevel);
+          else startPractice();
+        });
+      }
+
+      const btnUpgrade = $("btn-sum-upgrade");
+      if (btnUpgrade && nextDiffKey) {
+        btnUpgrade.addEventListener("click", () => {
+          SoundFX.click();
+          if (state.mode === "campaign") {
+            const nextTrack = state.progress.byDifficulty[nextDiffKey];
+            const targetLevel = state.activeLevel <= nextTrack.unlockedLevel ? state.activeLevel : 1;
+            startCampaignLevel(targetLevel, nextDiffKey);
+          } else {
+            startPractice(nextDiffKey);
+          }
+        });
+      }
+
+      $("btn-sum-home").addEventListener("click", () => {
+        SoundFX.click();
+        goHome();
+      });
+
+      switchScreen("summary");
+    }
+
+    function goHome() {
+      renderLobby();
+      switchScreen("lobby");
+    }
+
+    /* =========================================================================
+       EVENT LISTENERS, MODAL & KEYBOARD SHORTCUTS
+       ========================================================================= */
+    // Campaign 3-tab Difficulty Selector
+    els.campaignDiffTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const diff = tab.dataset.diff;
+        if (!DIFFICULTIES[diff] || state.difficulty === diff) return;
+        state.difficulty = diff;
+        SoundFX.click();
+        renderLobby();
+      });
+    });
+
+    // Practice 4-option Difficulty Filter
+    els.practiceDiffPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        state.practiceDifficulty = pill.dataset.pdiff;
+        SoundFX.click();
+        updatePracticeCounts();
+      });
+    });
+
+    // Practice Topic Radio Selector
+    els.topicRadios.forEach((lbl) => {
+      lbl.addEventListener("click", () => {
+        els.topicRadios.forEach((x) => x.classList.remove("selected"));
+        lbl.classList.add("selected");
+        const input = lbl.querySelector("input");
+        input.checked = true;
+        state.practiceTopic = input.value;
+        SoundFX.click();
+      });
+    });
+
+    // Timer toggle buttons
+    [els.timerOptOff, els.timerOpt90].forEach((btn) => {
+      btn.addEventListener("click", () => {
+        els.timerOptOff.classList.remove("active");
+        els.timerOpt90.classList.remove("active");
+        btn.classList.add("active");
+        state.timerLimit = Number(btn.dataset.timer);
+        SoundFX.click();
+      });
+    });
+
+    els.btnStartPractice.addEventListener("click", () => {
+      SoundFX.click();
+      startPractice();
+    });
+
+    // Unlock all 4 levels for the currently selected difficulty
+    els.btnUnlockAll.addEventListener("click", () => {
+      const diff = state.difficulty;
+      state.progress.byDifficulty[diff].unlockedLevel = 4;
+      saveProgress(state.progress);
+      renderLobby();
+      showToast(`Todos los niveles de ${DIFFICULTIES[diff].label} han sido desbloqueados.`);
+      SoundFX.click();
+    });
+
+    els.btnHomeBrand.addEventListener("click", () => {
+      if (state.screen !== "lobby") {
+        SoundFX.click();
+        goHome();
+      }
+    });
+    els.btnHomeBrand.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        goHome();
+      }
+    });
+
+    els.btnExitGame.addEventListener("click", () => {
+      SoundFX.click();
+      goHome();
+    });
+
+    // Hint button
+    els.btnHint.addEventListener("click", () => {
+      if (state.answered) return;
+      const alreadyVisible = els.hintBox.classList.contains("visible");
+      if (!alreadyVisible) {
+        els.hintBox.classList.add("visible");
+        if (!state.hintUsed) {
+          state.hintUsed = true;
+          if (state.mode === "campaign") {
+            showToast("Pista activada (−25 XP en esta pregunta).");
+          }
+        }
+        SoundFX.click();
+      } else {
+        els.hintBox.classList.remove("visible");
+      }
+    });
+
+    els.btnNextQ.addEventListener("click", () => {
+      SoundFX.click();
+      advanceQuestion();
+    });
+
+    // Formulario Grossman modal
+    function openFormulario() { els.modalForm.classList.add("open"); SoundFX.click(); }
+    function closeFormulario() { els.modalForm.classList.remove("open"); }
+    els.btnOpenForm.addEventListener("click", openFormulario);
+    els.btnCloseForm.addEventListener("click", closeFormulario);
+    els.modalForm.addEventListener("click", (e) => {
+      if (e.target === els.modalForm) closeFormulario();
+    });
+
+    // Sound toggle
+    els.btnSound.addEventListener("click", () => {
+      const on = SoundFX.toggle();
+      els.btnSound.textContent = on ? "🔊" : "🔇";
+      showToast(on ? "Sonido activado" : "Sonido silenciado");
+    });
+
+    // Global keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && els.modalForm.classList.contains("open")) {
+        closeFormulario();
+        return;
+      }
+      if (state.screen !== "game" || els.modalForm.classList.contains("open")) return;
+
+      if (state.answered && e.key === "Enter") {
+        e.preventDefault();
+        advanceQuestion();
+        return;
+      }
+
+      const q = state.questions[state.currentIndex];
+      if (!state.answered && q && q.type === "tf") {
+        const key = e.key.toLowerCase();
+        if (key === "v") {
+          const btn = els.qInteraction.querySelector('[data-tf="true"]');
+          if (btn) btn.click();
+        } else if (key === "f") {
+          const btn = els.qInteraction.querySelector('[data-tf="false"]');
+          if (btn) btn.click();
+        }
+      }
+    });
+
+    /* =========================================================================
+       INIT
+       ========================================================================= */
+    renderLobby();
+  </script>
+</body>
+</html>
